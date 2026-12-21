@@ -1,8 +1,0 @@
-flask==2.0.1
-flask-cors==3.0.10
-torch==2.0.1
-numpy==1.21.2
-tqdm==4.62.2
-scikit-learn==0.24.2
-sentence-transformers==2.2.2
-regex

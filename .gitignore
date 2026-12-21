@@ -1,1 +1,28 @@
-nextjs_frontend.zip 
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Model artefacts rebuilt by `make train` (the two served files are committed)
+backend/models/encoder_mlm.pt
+backend/models/ner_tagger.pt
+backend/models/training_report.json
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local configuration
+.env
+.env.local

@@ -1,0 +1,68 @@
+import pytest
+
+from pathfinder.datasets import DOMAINS
+
+DATA_CV = (
+    "Étudiante en Master Data & AI. Compétences : Python, SQL, Machine Learning, Power BI. "
+    "Projet de data science : modèles de prévision et analyse de données avec pandas."
+)
+
+
+def test_ranking_shape_and_bounds(pipeline):
+    skills = pipeline.skills.extract(DATA_CV)
+    matches = pipeline.index.rank(DATA_CV, skills, "Data", top_k=5)
+    assert len(matches) == 5
+    assert [m.score for m in matches] == sorted((m.score for m in matches), reverse=True)
+    for match in matches:
+        assert 0 <= match.score <= 1
+        assert set(match.breakdown) == {"text", "skills", "domain"}
+        assert all(0 <= value <= 1 for value in match.breakdown.values())
+        assert sorted(match.matched_skills + match.missing_skills) == sorted(
+            set(match.required_skills)
+        )
+    assert any("Python" in m.matched_skills for m in matches)
+
+
+def test_skill_coverage_matches_the_breakdown(pipeline):
+    match = pipeline.index.rank(DATA_CV, pipeline.skills.extract(DATA_CV), "Data", top_k=1)[0]
+    expected = len(match.matched_skills) / len(set(match.required_skills))
+    assert match.breakdown["skills"] == pytest.approx(expected, abs=1e-3)
+
+
+def test_offers_are_deduplicated(pipeline):
+    keys = [(job["title"].lower(), job["company"].lower()) for job in pipeline.index.jobs]
+    assert len(keys) == len(set(keys))
+
+
+def test_domain_changes_the_ranking(pipeline):
+    skills = pipeline.skills.extract(DATA_CV)
+    as_data = pipeline.index.rank(DATA_CV, skills, "Data", top_k=10)
+    as_cyber = pipeline.index.rank(DATA_CV, skills, "Cyber", top_k=10)
+    assert [m.id for m in as_data] != [m.id for m in as_cyber]
+
+
+def test_location_preference_gives_a_bonus(pipeline):
+    skills = pipeline.skills.extract(DATA_CV)
+    baseline = {m.id: m for m in pipeline.index.rank(DATA_CV, skills, "Data", top_k=100)}
+    boosted = pipeline.index.rank(DATA_CV, skills, "Data", top_k=100, location="paris")
+    flagged = [m for m in boosted if m.location_match]
+    assert flagged and all("paris" in m.location.lower() for m in flagged)
+    assert all(m.score >= baseline[m.id].score for m in boosted)
+    assert any(m.score > baseline[m.id].score for m in flagged)
+
+
+@pytest.mark.parametrize(
+    ("name", "domain"),
+    [
+        ("data", "Data"),
+        ("cyber", "Cyber"),
+        ("software", "Software"),
+        ("other", "Other"),
+        ("commercial", "Other"),
+    ],
+)
+def test_sample_cvs_end_to_end(pipeline, sample_cv, name, domain):
+    analysis = pipeline.analyze(sample_cv(name))
+    assert analysis.domain.domain == domain
+    assert analysis.domain.scores.keys() == set(DOMAINS)
+    assert bool(analysis.matches) == (domain != "Other")

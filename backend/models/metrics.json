@@ -1,0 +1,99 @@
+{
+  "dataset": {
+    "train": 142,
+    "val": 32,
+    "test": 32,
+    "weak_offers": 2754
+  },
+  "domain_test": {
+    "lexical": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1": {
+        "Data": 1.0,
+        "Cyber": 1.0,
+        "Software": 1.0,
+        "Other": 1.0
+      },
+      "n": 32
+    },
+    "transformer": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1": {
+        "Data": 1.0,
+        "Cyber": 1.0,
+        "Software": 1.0,
+        "Other": 1.0
+      },
+      "n": 32
+    },
+    "ensemble": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1": {
+        "Data": 1.0,
+        "Cyber": 1.0,
+        "Software": 1.0,
+        "Other": 1.0
+      },
+      "n": 32
+    }
+  },
+  "samples": {
+    "commercial": {
+      "expected": "Other",
+      "predicted": "Other",
+      "confidence": 0.9746,
+      "models": {
+        "lexical": "Other",
+        "transformer": "Other"
+      }
+    },
+    "cyber": {
+      "expected": "Cyber",
+      "predicted": "Cyber",
+      "confidence": 0.9938,
+      "models": {
+        "lexical": "Cyber",
+        "transformer": "Cyber"
+      }
+    },
+    "data": {
+      "expected": "Data",
+      "predicted": "Data",
+      "confidence": 0.9571,
+      "models": {
+        "lexical": "Data",
+        "transformer": "Data"
+      }
+    },
+    "other": {
+      "expected": "Other",
+      "predicted": "Other",
+      "confidence": 0.7716,
+      "models": {
+        "lexical": "Other",
+        "transformer": "Other"
+      }
+    },
+    "software": {
+      "expected": "Software",
+      "predicted": "Software",
+      "confidence": 0.9448,
+      "models": {
+        "lexical": "Software",
+        "transformer": "Software"
+      }
+    }
+  },
+  "matching": {
+    "cvs": 48,
+    "offers": 93,
+    "offers_with_title_label": 92,
+    "domain_precision_at_5": {
+      "text_only": 0.8875,
+      "full_ranker": 0.9417
+    }
+  }
+}

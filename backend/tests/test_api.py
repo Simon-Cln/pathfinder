@@ -1,0 +1,80 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from pathfinder.api import app
+from pathfinder.config import get_settings
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_health(client):
+    body = client.get("/health").json()
+    assert body["status"] == "ok" and body["internships"] > 50
+
+
+def test_analyze_pasted_text(client, sample_cv):
+    response = client.post("/api/v1/analyze", data={"text": sample_cv("data"), "top_k": 3})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["domain"]["domain"] == "Data"
+    assert len(body["matches"]) == 3
+    assert all(0 <= m["score"] <= 1 for m in body["matches"])
+    assert body["profile"]["skills"] and 0 <= body["profile"]["completeness"] <= 100
+    assert body["file_name"] == "Pasted text"
+
+
+def test_analyze_uploaded_docx(client, sample_cv, make_docx):
+    paragraphs = [line for line in sample_cv("cyber").split("\n") if line.strip()]
+    files = {"file": ("cv.docx", make_docx(paragraphs), "application/octet-stream")}
+    body = client.post("/api/v1/analyze", files=files).json()
+    assert body["domain"]["domain"] == "Cyber"
+    assert body["file_name"] == "cv.docx"
+
+
+def test_non_technical_cv_gets_no_matches(client, sample_cv):
+    body = client.post("/api/v1/analyze", data={"text": sample_cv("commercial")}).json()
+    assert body["domain"]["domain"] == "Other" and body["matches"] == []
+
+
+def test_missing_input(client):
+    assert client.post("/api/v1/analyze", data={"top_k": 5}).status_code == 400
+
+
+def test_unsupported_file_type(client):
+    files = {"file": ("photo.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32, "image/png")}
+    response = client.post("/api/v1/analyze", files=files)
+    assert response.status_code == 415 and "PDF" in response.json()["detail"]
+
+
+def test_file_too_large(client):
+    files = {"file": ("big.txt", b"a" * (get_settings().max_upload_bytes + 1), "text/plain")}
+    assert client.post("/api/v1/analyze", files=files).status_code == 413
+
+
+def test_top_k_is_validated(client, sample_cv):
+    assert (
+        client.post("/api/v1/analyze", data={"text": sample_cv("data"), "top_k": 0}).status_code
+        == 422
+    )
+
+
+def test_cover_letter_from_an_analysis(client, sample_cv):
+    analysis = client.post("/api/v1/analyze", data={"text": sample_cv("software")}).json()
+    match = analysis["matches"][0]
+    payload = {
+        "profile": analysis["profile"],
+        "title": match["title"],
+        "company": match["company"],
+        "location": match["location"],
+        "matched_skills": match["matched_skills"],
+        "missing_skills": match["missing_skills"],
+        "name": "Lucas Bernard",
+    }
+    response = client.post("/api/v1/cover-letter", json=payload)
+    assert response.status_code == 200
+    letter = response.json()["letter"]
+    assert match["company"] in letter and letter.rstrip().endswith("Lucas Bernard")
