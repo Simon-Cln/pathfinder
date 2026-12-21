@@ -1,12 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { getHealth, getSamples, refreshOffers, type SampleCv, type ServiceHealth } from '@/lib/api';
+import { getHealth, getRecentOffers, getSamples, refreshOffers, type SampleCv, type ServiceHealth } from '@/lib/api';
+import type { OfferSummary } from '@/lib/types';
 
 export interface ServiceState {
   /** `undefined` while checking, `null` when the API cannot be reached. */
   health: ServiceHealth | null | undefined;
   samples: SampleCv[];
+  /** Most recently posted offers, for the ticker on the home screen. */
+  recent: OfferSummary[];
   refreshing: boolean;
   /** Fetches the live offer sources again, then re-reads the status. */
   refresh: () => Promise<void>;
@@ -16,14 +19,16 @@ export interface ServiceState {
 export function useService(): ServiceState {
   const [health, setHealth] = useState<ServiceHealth | null | undefined>(undefined);
   const [samples, setSamples] = useState<SampleCv[]>([]);
+  const [recent, setRecent] = useState<OfferSummary[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getHealth(), getSamples()]).then(([status, list]) => {
+    Promise.all([getHealth(), getSamples(), getRecentOffers()]).then(([status, list, offers]) => {
       if (cancelled) return;
       setHealth(status);
       setSamples(list);
+      setRecent(offers);
     });
     return () => {
       cancelled = true;
@@ -37,9 +42,11 @@ export function useService(): ServiceState {
     } catch {
       // Refused (asked less than a minute ago) or unreachable: the status below tells which.
     }
-    setHealth(await getHealth());
+    const [status, offers] = await Promise.all([getHealth(), getRecentOffers()]);
+    setHealth(status);
+    setRecent(offers);
     setRefreshing(false);
   }, []);
 
-  return { health, samples, refreshing, refresh };
+  return { health, samples, recent, refreshing, refresh };
 }

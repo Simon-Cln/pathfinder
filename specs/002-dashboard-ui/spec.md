@@ -1,6 +1,6 @@
 # 002 – Dashboard UI
 
-Status: implemented (v0.2) · Owner: frontend
+Status: superseded by spec 004 (the dashboard is kept at the tag `ui-v1-dashboard`) · Owner: frontend
 
 ## Problem
 

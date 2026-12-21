@@ -1,6 +1,8 @@
-import type { Analysis, Match, Profile, UserSettings } from './types';
+import type { Analysis, Match, OfferSummary, Profile, UserSettings } from './types';
 
 const BASE = '/api/backend';
+/** How many ranked offers the workspace asks for (the API re-ranks at most this many). */
+export const RANKED_OFFERS = 20;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.txt'];
 
@@ -55,6 +57,7 @@ export function validateFile(file: File): string | null {
 export function analyzeCv(file: File, settings: UserSettings): Promise<Analysis> {
   const form = new FormData();
   form.append('file', file);
+  form.append('top_k', String(RANKED_OFFERS));
   if (settings.location.trim()) form.append('location', settings.location.trim());
   return request<Analysis>('/api/v1/analyze', { method: 'POST', body: form });
 }
@@ -125,4 +128,12 @@ export async function getSamples(): Promise<SampleCv[]> {
 /** Asks the API to fetch its live sources again. Throws ApiError (429 when asked too often). */
 export function refreshOffers(): Promise<OffersStatus> {
   return request<OffersStatus>('/api/v1/offers/refresh', { method: 'POST' });
+}
+
+export async function getRecentOffers(limit = 14): Promise<OfferSummary[]> {
+  try {
+    return await request<OfferSummary[]>(`/api/v1/offers/recent?limit=${limit}`, { method: 'GET' });
+  } catch {
+    return [];
+  }
 }

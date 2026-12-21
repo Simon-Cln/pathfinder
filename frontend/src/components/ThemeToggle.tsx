@@ -26,6 +26,11 @@ function apply(theme: Theme): void {
   listeners.forEach((listener) => listener());
 }
 
+/** Flips the theme from anywhere (the command menu uses it). */
+export function toggleTheme(): void {
+  apply(current() === 'dark' ? 'light' : 'dark');
+}
+
 export default function ThemeToggle() {
   const theme = useSyncExternalStore<Theme>(subscribe, current, () => 'light');
   const next = theme === 'dark' ? 'light' : 'dark';

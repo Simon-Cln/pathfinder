@@ -50,3 +50,26 @@ export function shortDate(iso: string): string {
   if (!iso || Number.isNaN(date.getTime())) return '';
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/** "today", "3 d ago", "2 mo ago" for an ISO date; "" if unreadable. */
+export function daysAgo(iso: string, now: number = Date.now()): string {
+  const then = Date.parse(iso);
+  if (!iso || Number.isNaN(then)) return '';
+  const days = Math.max(0, Math.floor((now - then) / 86_400_000));
+  if (days === 0) return 'today';
+  if (days < 60) return `${days} d ago`;
+  return `${Math.round(days / 30)} mo ago`;
+}
+
+/** Lowercase, accent-free form used to compare what the user types with offer text. */
+export function fold(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '')).toUpperCase();
+}

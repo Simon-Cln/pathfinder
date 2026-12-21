@@ -94,3 +94,9 @@ def test_manual_refresh_is_rate_limited(client):
     first = client.post("/api/v1/offers/refresh")
     assert first.status_code == 200 and first.json()["count"] > 50
     assert client.post("/api/v1/offers/refresh").status_code == 429
+
+
+def test_recent_offers(client):
+    offers = client.get("/api/v1/offers/recent", params={"limit": 4}).json()
+    assert len(offers) == 4 and all(o["title"] and o["id"] for o in offers)
+    assert client.get("/api/v1/offers/recent", params={"limit": 99}).status_code == 422

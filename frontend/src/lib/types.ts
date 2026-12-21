@@ -92,4 +92,12 @@ export interface UserSettings {
   location: string;
 }
 
-export type Tab = 'dashboard' | 'matches' | 'profile';
+export interface OfferSummary {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  source: string;
+  url: string;
+  posted_at: string;
+}

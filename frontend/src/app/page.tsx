@@ -1,121 +1,193 @@
 'use client';
 
-import { MotionConfig } from 'framer-motion';
-import { useState } from 'react';
-import ChatPanel from '@/components/chat/ChatPanel';
-import { BadgeIcon, ChartIcon, StackIcon } from '@/components/icons';
-import MatchesView from '@/components/matches/MatchesView';
-import SettingsView from '@/components/settings/SettingsView';
-import Sidebar from '@/components/Sidebar';
-import StatCard from '@/components/StatCard';
-import { useChat } from '@/hooks/useChat';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import CommandPalette, { type Command } from '@/components/CommandPalette';
+import Home from '@/components/home/Home';
+import {
+  BoltIcon,
+  DocumentIcon,
+  ExternalLinkIcon,
+  MoonIcon,
+  PlusIcon,
+  RefreshIcon,
+  SettingsIcon,
+  UploadIcon,
+} from '@/components/icons';
+import SettingsDialog from '@/components/SettingsDialog';
+import { toggleTheme } from '@/components/ThemeToggle';
+import TopBar from '@/components/TopBar';
+import type { DetailTab } from '@/components/workspace/OfferDetail';
+import Workspace from '@/components/workspace/Workspace';
 import { useService } from '@/hooks/useService';
 import { useSettings } from '@/hooks/useSettings';
-import { average, firstName, percent } from '@/lib/format';
-import type { Match, Tab } from '@/lib/types';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { ACCEPTED_EXTENSIONS } from '@/lib/api';
 
-export default function Home() {
-  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+export default function Page() {
   const [settings, saveSettings] = useSettings();
-  const chat = useChat(settings);
   const service = useService();
+  const workspace = useWorkspace(settings);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tab, setTab] = useState<DetailTab>('match');
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  const { analysis } = chat;
-  const matches = analysis?.matches ?? [];
-  const busy = chat.status !== 'idle';
-  const bestMatch = matches.length ? percent(matches[0].score) : null;
-  const matchRate = matches.length ? percent(average(matches.map((match) => match.score))) : null;
-  const completeness = analysis ? analysis.profile.completeness : null;
+  const { analysis, phase, selectedId, analyze, writeLetter, select, reset } = workspace;
+  const selected = analysis?.matches.find((match) => match.id === selectedId) ?? null;
 
-  const generateLetter = (match: Match) => {
-    setActiveTab('dashboard');
-    void chat.requestLetter(match);
-  };
-  const uploadAnother = () => {
-    setActiveTab('dashboard');
-    chat.requestUpload();
-  };
+  // ⌘K / Ctrl+K opens the command menu from anywhere.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Home and workspace are different screens: each one starts at the top.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [phase]);
+
+  const { samples, health, refresh } = service;
+  const commands = useMemo<Command[]>(() => {
+    const list: Command[] = [];
+    if (selected) {
+      list.push({
+        id: 'letter',
+        group: 'This offer',
+        label: `Write a cover letter for ${selected.company || selected.title}`,
+        icon: <BoltIcon className="h-4 w-4" />,
+        hint: 'L',
+        run: () => {
+          setTab('letter');
+          void writeLetter(selected);
+        },
+      });
+      if (selected.url) {
+        list.push({
+          id: 'open',
+          group: 'This offer',
+          label: 'Open the original posting',
+          icon: <ExternalLinkIcon className="h-4 w-4" />,
+          hint: 'O',
+          run: () => window.open(selected.url, '_blank', 'noopener,noreferrer'),
+        });
+      }
+    }
+    list.push({
+      id: 'upload',
+      group: 'CV',
+      label: 'Analyse a CV from a file…',
+      icon: <UploadIcon className="h-4 w-4" />,
+      run: () => fileInput.current?.click(),
+    });
+    for (const sample of samples) {
+      list.push({
+        id: `sample-${sample.id}`,
+        group: 'CV',
+        label: `Try the sample: ${sample.label}`,
+        icon: <DocumentIcon className="h-4 w-4" />,
+        run: () => void analyze(new File([sample.text], `sample-${sample.id}.txt`, { type: 'text/plain' })),
+      });
+    }
+    if (analysis) {
+      list.push({
+        id: 'reset',
+        group: 'CV',
+        label: 'Close this analysis',
+        icon: <PlusIcon className="h-4 w-4" />,
+        run: reset,
+      });
+    }
+    if (health?.offers.live) {
+      list.push({
+        id: 'refresh',
+        group: 'Offers',
+        label: 'Fetch the live offers again',
+        icon: <RefreshIcon className="h-4 w-4" />,
+        run: () => void refresh(),
+      });
+    }
+    list.push(
+      {
+        id: 'settings',
+        group: 'App',
+        label: 'Settings: name, email, preferred city',
+        icon: <SettingsIcon className="h-4 w-4" />,
+        run: () => setSettingsOpen(true),
+      },
+      {
+        id: 'theme',
+        group: 'App',
+        label: 'Switch between light and dark',
+        icon: <MoonIcon className="h-4 w-4" />,
+        run: toggleTheme,
+      },
+    );
+    return list;
+  }, [selected, analysis, samples, health, refresh, analyze, writeLetter, reset]);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="app-shell">
-        <Sidebar
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          matchRate={analysis ? (matchRate ?? 0) : null}
-          profileCompletion={completeness}
-          matchCount={matches.length}
-          greetingName={firstName(settings.name || analysis?.profile.name || '')}
+    <div className="app">
+      <TopBar
+        service={service}
+        onNewAnalysis={analysis ? reset : undefined}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
+
+      {/* One file input for the command menu, so "Analyse a CV" works from any screen. */}
+      <input
+        ref={fileInput}
+        type="file"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        accept={ACCEPTED_EXTENSIONS.join(',')}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void analyze(file);
+        }}
+      />
+
+      {analysis && phase === 'workspace' ? (
+        <Workspace
+          analysis={analysis}
+          selectedId={selectedId}
+          letters={workspace.letters}
+          tab={tab}
+          error={workspace.error}
+          onSelect={(id) => {
+            select(id);
+            setTab('match');
+          }}
+          onTab={setTab}
+          onWriteLetter={(match) => void writeLetter(match)}
+          onNewAnalysis={reset}
         />
+      ) : (
+        <Home
+          service={service}
+          analysing={phase === 'analyzing' ? workspace.fileName : null}
+          error={workspace.error}
+          onFile={(file) => void analyze(file)}
+        />
+      )}
 
-        <main className="min-w-0 flex-1 p-4 sm:p-8">
-          <div className="mx-auto max-w-7xl">
-            {activeTab === 'dashboard' && (
-              <>
-                <div className="fade-up mb-8 flex flex-col items-start gap-2">
-                  <h1 className="heading-1 mb-0">Dashboard</h1>
-                  <p className="body-large">Chat with PathFinder to find your perfect internship match</p>
-                </div>
-
-                <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-                  <StatCard
-                    icon={<StackIcon className="h-5 w-5" />}
-                    value={analysis ? String(matches.length) : '–'}
-                    label="Total Matches"
-                    caption="Internships found"
-                    delay={0.1}
-                  />
-                  <StatCard
-                    icon={<BadgeIcon className="h-5 w-5" />}
-                    value={bestMatch === null ? '–' : `${bestMatch}%`}
-                    label="Best Match"
-                    caption="Matching score"
-                    progress={bestMatch}
-                    delay={0.2}
-                  />
-                  <StatCard
-                    icon={<ChartIcon className="h-5 w-5" />}
-                    value={completeness === null ? '–' : `${completeness}%`}
-                    label="Profile Strength"
-                    caption="Based on your CV"
-                    progress={completeness}
-                    delay={0.3}
-                  />
-                </div>
-
-                <ChatPanel
-                  messages={chat.messages}
-                  busy={busy}
-                  bestMatch={bestMatch}
-                  service={service}
-                  onFile={chat.analyze}
-                  onGenerateLetter={generateLetter}
-                  onTyped={chat.markTyped}
-                  onUploadAnother={uploadAnother}
-                />
-              </>
-            )}
-
-            {activeTab === 'matches' && (
-              <MatchesView
-                analysis={analysis}
-                busy={busy}
-                onGenerateLetter={generateLetter}
-                onGoToDashboard={uploadAnother}
-              />
-            )}
-
-            {activeTab === 'profile' && (
-              <SettingsView
-                settings={settings}
-                onSave={saveSettings}
-                profile={analysis?.profile ?? null}
-                health={service.health}
-              />
-            )}
-          </div>
-        </main>
-      </div>
-    </MotionConfig>
+      {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
+      {settingsOpen && (
+        <SettingsDialog
+          settings={settings}
+          health={health}
+          onSave={saveSettings}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+    </div>
   );
 }

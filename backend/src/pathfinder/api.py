@@ -6,7 +6,7 @@ import time
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -21,6 +21,7 @@ from pathfinder.schemas import (
     CoverLetterResponse,
     Health,
     OffersStatus,
+    OfferSummary,
     SampleCV,
 )
 
@@ -112,6 +113,27 @@ def refresh_offers(request: Request) -> OffersStatus:
     request.app.state.last_manual_refresh = now
     pipeline.refresh_offers(force=True)
     return _offers_status(pipeline)
+
+
+@app.get("/api/v1/offers/recent", response_model=list[OfferSummary])
+def recent_offers(
+    request: Request, limit: int = Query(default=12, ge=1, le=30)
+) -> list[OfferSummary]:
+    """The most recently posted offers of the catalogue (undated offers come last)."""
+    jobs = _pipeline(request).index.jobs
+    ordered = sorted(jobs, key=lambda job: job.get("posted_at") or "", reverse=True)
+    return [
+        OfferSummary(
+            id=str(job.get("id", "")),
+            title=job["title"],
+            company=job.get("company", ""),
+            location=job.get("location", ""),
+            source=job.get("source", ""),
+            url=job.get("url", ""),
+            posted_at=job.get("posted_at", ""),
+        )
+        for job in ordered[:limit]
+    ]
 
 
 # Synthetic CVs shipped with the project, so the app can be tried without a file at hand.

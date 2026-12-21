@@ -161,3 +161,21 @@ export const ExternalLinkIcon = (props: IconProps) => (
     <path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
   </Outline>
 );
+
+export const SearchIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <path d="M21 21l-4.3-4.3M11 18a7 7 0 100-14 7 7 0 000 14z" />
+  </Outline>
+);
+
+export const ArrowLeftIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <path d="M19 12H5m0 0l6 6m-6-6l6-6" />
+  </Outline>
+);
+
+export const PlusIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <path d="M12 5v14M5 12h14" />
+  </Outline>
+);

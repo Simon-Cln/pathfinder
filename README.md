@@ -6,7 +6,7 @@
 > Upload a résumé, get ranked offers with the reasons behind each score, and a cover-letter
 > template built from what the CV actually says.
 
-_The recording above shows v0.1; the layout is the same, the visual design and the content of the cards have changed._
+_The recording above shows v0.1. The interface has since been rebuilt (home screen, three-pane workspace, command menu): see `specs/004-workspace-ui/`._
 
 ## What it does
 
@@ -60,7 +60,8 @@ make install      # backend: uv sync · frontend: npm ci
 make dev          # API on http://127.0.0.1:8000, app on http://localhost:3000
 ```
 
-Open http://localhost:3000 and click one of the sample CVs, or drop your own.
+Open http://localhost:3000 and click one of the sample CVs, or drop your own. In the workspace,
+`J`/`K` move through offers, `L` writes a cover letter and `⌘K` lists every action.
 The trained in-house models are in the repository; the two pretrained models (about 1 GB)
 are downloaded on the first start.
 
@@ -101,6 +102,7 @@ Interactive documentation is served at http://127.0.0.1:8000/docs.
 | `POST /api/v1/analyze` | Multipart: `file` (PDF/DOCX/TXT ≤ 5 MB) or `text`, optional `location`, `top_k` |
 | `POST /api/v1/cover-letter` | JSON: profile + offer → letter |
 | `GET /api/v1/samples` | Synthetic CVs offered as one-click examples in the app |
+| `GET /api/v1/offers/recent` | Latest offers of the catalogue, for the home screen |
 | `POST /api/v1/offers/refresh` | Fetch the live sources again (at most once a minute) |
 
 ```bash
@@ -161,7 +163,7 @@ backend/
   scripts/              generators of the synthetic corpus and CVs
 frontend/
   src/app/              page, layout, styles
-  src/components/       chat, matches, settings, sidebar
+  src/components/       home screen, workspace (profile, offer list, offer detail), command menu
   src/hooks/ src/lib/   state, API client, types
 specs/                  constitution + one folder per feature (spec, plan, tasks)
 AGENTS.md               working agreement for contributors and coding agents
@@ -191,4 +193,4 @@ Detailed backlog: `specs/001-cv-matching-pipeline/tasks.md` and `specs/002-dashb
 ## Tech stack
 
 **Backend** Python 3.12 · FastAPI · PyTorch · sentence-transformers · scikit-learn · rank-bm25 · PyMuPDF · httpx · uv · ruff · pytest
-**Frontend** Next.js 15 · React 19 · TypeScript · Tailwind CSS · Framer Motion · Geist (OFL)
+**Frontend** Next.js 15 · React 19 · TypeScript · Tailwind CSS · Geist (OFL)

@@ -118,3 +118,13 @@ class SampleCV(BaseModel):
     id: str
     label: str
     text: str
+
+
+class OfferSummary(BaseModel):
+    id: str
+    title: str
+    company: str
+    location: str
+    source: str
+    url: str
+    posted_at: str
