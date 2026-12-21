@@ -13,7 +13,7 @@ both a `pages/` and an `app/` router were dead code.
 ## Constraint
 
 **The skeleton stays**: sidebar (profile card, three tabs, quick stats), page header, three
-stat cards, chat panel. Fonts, palette and tone are unchanged.
+stat cards, chat panel. The visual layer on top of it was modernised in a second pass (UI-11 to UI-14).
 
 ## Stories
 
@@ -37,6 +37,10 @@ stat cards, chat panel. Fonts, palette and tone are unchanged.
 | UI-08 | *Your Matches* lists the offers with a sort (overall, skills, content) and an empty state that leads back to the upload. |
 | UI-09 | *Settings* stores name, email and preferred location in `localStorage` and shows the CV checklist behind the "Profile Strength" figure. |
 | UI-10 | API and validation errors appear as a chat message with the reason, followed by a new upload zone. |
+| UI-11 | Light and dark themes driven by CSS variables; the choice follows the system setting, can be toggled, is remembered, and is applied before first paint. |
+| UI-12 | The upload zone offers the synthetic sample CVs served by `GET /api/v1/samples`, so the app can be tried without a file. |
+| UI-13 | The chat header shows whether the analysis service is reachable and how many offers it indexes. |
+| UI-14 | A match score is drawn as a ring coloured by level (strong / partial / weak); fonts are openly licensed (Geist, OFL). |
 
 ## Non-functional requirements
 
@@ -53,5 +57,5 @@ Checked by the CI commands above and by a manual run (`make dev`): upload
 
 ## Out of scope
 
-Authentication, server-side persistence, French UI, dark theme, automated browser tests
+Authentication, server-side persistence, French UI, automated browser tests
 (see `tasks.md`).

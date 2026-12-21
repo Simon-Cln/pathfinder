@@ -19,8 +19,9 @@ export default function AnalysisSummary({ analysis, busy, onGenerateLetter, onUp
 
   return (
     <section className="results-summary" aria-label="CV analysis">
+      <div className="results-panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3>CV analysis complete</h3>
+        <h3 className="results-title">What I read in your CV</h3>
         <span className="pill pill-accent">
           {domain.domain} · {percent(domain.confidence)}% confidence
         </span>
@@ -63,9 +64,13 @@ export default function AnalysisSummary({ analysis, busy, onGenerateLetter, onUp
         </div>
       </div>
 
+      </div>
+
       {matches.length > 0 ? (
         <div className="space-y-4">
-          <p className="match-section-label">Top {matches.length} internships for your profile</p>
+          <p className="match-section-label">
+            Top {matches.length} internships · ranked on content, skills coverage and domain fit
+          </p>
           {matches.map((match) => (
             <MatchCard key={match.id} match={match} busy={busy} onGenerateLetter={onGenerateLetter} />
           ))}

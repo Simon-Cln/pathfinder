@@ -80,3 +80,32 @@ export async function generateCoverLetter(
   });
   return letter;
 }
+
+export interface ServiceHealth {
+  status: string;
+  internships: number;
+  transformer_loaded: boolean;
+}
+
+export interface SampleCv {
+  id: string;
+  label: string;
+  text: string;
+}
+
+/** `null` when the API cannot be reached. */
+export async function getHealth(): Promise<ServiceHealth | null> {
+  try {
+    return await request<ServiceHealth>('/health', { method: 'GET' });
+  } catch {
+    return null;
+  }
+}
+
+export async function getSamples(): Promise<SampleCv[]> {
+  try {
+    return await request<SampleCv[]>('/api/v1/samples', { method: 'GET' });
+  } catch {
+    return [];
+  }
+}

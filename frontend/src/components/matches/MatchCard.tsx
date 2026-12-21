@@ -11,10 +11,24 @@ const SIGNALS: { key: keyof Breakdown; label: string; hint: string }[] = [
 // Full class names, so Tailwind keeps them in the generated CSS.
 const LEVEL_CLASS = { high: 'score-high', medium: 'score-medium', low: 'score-low' } as const;
 
-export function ScoreBadge({ score }: { score: number }) {
+export function ScoreRing({ score }: { score: number }) {
+  const value = percent(score);
   return (
-    <div className={`score-badge ${LEVEL_CLASS[scoreLevel(score)]}`} aria-label={`${percent(score)}% match`}>
-      {percent(score)}% match
+    <div className={`score-ring ${LEVEL_CLASS[scoreLevel(score)]}`} role="img" aria-label={`${value}% match`}>
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle className="score-ring-track" cx="20" cy="20" r="17" strokeWidth="3.5" />
+        <circle
+          className="score-ring-value"
+          cx="20"
+          cy="20"
+          r="17"
+          strokeWidth="3.5"
+          pathLength={100}
+          strokeDasharray={100}
+          strokeDashoffset={100 - value}
+        />
+      </svg>
+      <span className="score-ring-label">{value}</span>
     </div>
   );
 }
@@ -51,7 +65,7 @@ export default function MatchCard({ match, onGenerateLetter, busy = false }: Mat
         <div className="min-w-0">
           <h4 className="match-title">{match.title}</h4>
           <p className="match-meta">
-            <span className="text-[--text-primary]">{match.company}</span>
+            <span className="font-medium text-[--text-primary]">{match.company}</span>
             {match.location && (
               <span className="inline-flex items-center gap-1">
                 <PinIcon className="h-4 w-4" />
@@ -66,7 +80,7 @@ export default function MatchCard({ match, onGenerateLetter, busy = false }: Mat
             )}
           </p>
         </div>
-        <ScoreBadge score={match.score} />
+        <ScoreRing score={match.score} />
       </header>
 
       {(match.experience_level || match.source || match.location_match) && (

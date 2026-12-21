@@ -14,6 +14,10 @@
 - [x] T10 Real statistics in stat cards and sidebar (UI-04)
 - [x] T11 Responsive shell, focus styles, reduced motion, dialog keyboard handling
 - [x] T12 Next 15.5 upgrade, ESLint flat config, CI job
+- [x] T13 Design tokens with light and dark themes, theme toggle (UI-11)
+- [x] T14 Sample CVs as one-click starters (UI-12)
+- [x] T15 Service status in the chat header (UI-13)
+- [x] T16 Score ring, stat gauges, Geist fonts; trial fonts removed (UI-14)
 
 ## Backlog
 
@@ -21,8 +25,6 @@
 - [ ] B02 Visual check of the layout under 600 px on real devices (only the desktop layout was
   verified in a browser during the rewrite).
 - [ ] B03 French / English language switch for the interface.
-- [ ] B04 Replace the trial fonts (`TT Ramillas Trial`, `PP Mori` personal-use licence) before
-  any public deployment.
 - [ ] B05 Paste-your-CV text input (the API already accepts `text`).
 - [ ] B06 Offer detail view with the link to the original posting once offers carry a URL.
 - [ ] B07 Re-record `docs/demo.gif` on the current interface.

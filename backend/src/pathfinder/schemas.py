@@ -84,3 +84,9 @@ class Health(BaseModel):
     status: str
     internships: int
     transformer_loaded: bool
+
+
+class SampleCV(BaseModel):
+    id: str
+    label: str
+    text: str

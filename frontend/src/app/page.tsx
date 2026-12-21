@@ -9,6 +9,7 @@ import SettingsView from '@/components/settings/SettingsView';
 import Sidebar from '@/components/Sidebar';
 import StatCard from '@/components/StatCard';
 import { useChat } from '@/hooks/useChat';
+import { useService } from '@/hooks/useService';
 import { useSettings } from '@/hooks/useSettings';
 import { average, firstName, percent } from '@/lib/format';
 import type { Match, Tab } from '@/lib/types';
@@ -17,6 +18,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [settings, saveSettings] = useSettings();
   const chat = useChat(settings);
+  const service = useService();
 
   const { analysis } = chat;
   const matches = analysis?.matches ?? [];
@@ -68,6 +70,7 @@ export default function Home() {
                     value={bestMatch === null ? '–' : `${bestMatch}%`}
                     label="Best Match"
                     caption="Matching score"
+                    progress={bestMatch}
                     delay={0.2}
                   />
                   <StatCard
@@ -75,6 +78,7 @@ export default function Home() {
                     value={completeness === null ? '–' : `${completeness}%`}
                     label="Profile Strength"
                     caption="Based on your CV"
+                    progress={completeness}
                     delay={0.3}
                   />
                 </div>
@@ -83,6 +87,7 @@ export default function Home() {
                   messages={chat.messages}
                   busy={busy}
                   bestMatch={bestMatch}
+                  service={service}
                   onFile={chat.analyze}
                   onGenerateLetter={generateLetter}
                   onTyped={chat.markTyped}

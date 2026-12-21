@@ -53,6 +53,8 @@ Small fixes (typo, dependency bump, refactor without behaviour change) skip step
   `src/hooks/`.
 - **Tailwind**: component classes are defined in `globals.css`; never build a class name by
   string interpolation (the unused-class purge would drop it).
+- **Colours** come from the CSS variables in `globals.css` (light and dark values); no literal
+  colour in a component.
 - **Comments** explain why, not what. User-facing UI text is English; cover letters are French.
 
 ## Guardrails

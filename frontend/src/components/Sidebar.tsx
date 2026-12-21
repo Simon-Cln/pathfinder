@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ClipboardIcon, HomeIcon, SettingsIcon, TrendIcon, UserIcon } from '@/components/icons';
+import { ClipboardIcon, HomeIcon, SettingsIcon, SparkIcon, TrendIcon, UserIcon } from '@/components/icons';
+import ThemeToggle from '@/components/ThemeToggle';
 import type { Tab } from '@/lib/types';
 
 interface SidebarProps {
@@ -13,9 +14,9 @@ interface SidebarProps {
 }
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: <HomeIcon className="h-5 w-5" /> },
-  { id: 'matches', label: 'Your Matches', icon: <ClipboardIcon className="h-5 w-5" /> },
-  { id: 'profile', label: 'Settings', icon: <SettingsIcon className="h-5 w-5" /> },
+  { id: 'dashboard', label: 'Dashboard', icon: <HomeIcon className="h-[18px] w-[18px]" /> },
+  { id: 'matches', label: 'Your Matches', icon: <ClipboardIcon className="h-[18px] w-[18px]" /> },
+  { id: 'profile', label: 'Settings', icon: <SettingsIcon className="h-[18px] w-[18px]" /> },
 ];
 
 function QuickStat({ label, value }: { label: string; value: number | null }) {
@@ -49,10 +50,22 @@ export default function Sidebar({
 }: SidebarProps) {
   return (
     <aside className="dashboard-sidebar">
+      <div className="flex items-center justify-between">
+        <div className="brand">
+          <span className="brand-mark">
+            <SparkIcon className="h-3.5 w-3.5" />
+          </span>
+          PathFinder
+        </div>
+        <div className="lg:hidden">
+          <ThemeToggle />
+        </div>
+      </div>
+
       <div className="card">
-        <div className="mb-6 flex items-center gap-4">
+        <div className="mb-4 flex items-center gap-3">
           <div className="profile-avatar flex items-center justify-center">
-            <UserIcon className="h-6 w-6 text-[--accent]" />
+            <UserIcon className="h-5 w-5 text-[--accent-strong]" />
           </div>
           <div className="min-w-0">
             <h2 className="heading-3 mb-0">Welcome back</h2>
@@ -78,14 +91,19 @@ export default function Sidebar({
       </div>
 
       <div className="stats-card hidden lg:block">
-        <div className="mb-6 flex items-center justify-between">
-          <h3 className="heading-3 mb-0 text-[--accent]">Quick Stats</h3>
-          <TrendIcon className="h-5 w-5 text-[--accent]" />
+        <div className="mb-5 flex items-center justify-between">
+          <h3 className="heading-3 mb-0">Quick Stats</h3>
+          <TrendIcon className="h-4 w-4 text-[--text-tertiary]" />
         </div>
-        <div className="space-y-6">
+        <div className="space-y-5">
           <QuickStat label="Match Rate" value={matchRate} />
           <QuickStat label="Profile Completion" value={profileCompletion} />
         </div>
+      </div>
+
+      <div className="sidebar-footer">
+        <span>Theme</span>
+        <ThemeToggle />
       </div>
     </aside>
   );

@@ -136,3 +136,16 @@ export const AlertIcon = (props: IconProps) => (
     <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
   </Outline>
 );
+
+export const SunIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+  </Outline>
+);
+
+export const MoonIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+  </Outline>
+);

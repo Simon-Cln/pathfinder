@@ -6,7 +6,7 @@
 > Upload a résumé, get ranked offers with the reasons behind each score, and a cover-letter
 > template built from what the CV actually says.
 
-_The recording above shows v0.1; the layout is the same, the content of the cards has changed._
+_The recording above shows v0.1; the layout is the same, the visual design and the content of the cards have changed._
 
 ## What it does
 
@@ -70,6 +70,7 @@ Interactive documentation is served at http://127.0.0.1:8000/docs.
 | `GET /health` | Status, number of indexed offers, whether the transformer is loaded |
 | `POST /api/v1/analyze` | Multipart: `file` (PDF/DOCX/TXT ≤ 5 MB) or `text`, optional `location`, `top_k` |
 | `POST /api/v1/cover-letter` | JSON: profile + offer → letter |
+| `GET /api/v1/samples` | Synthetic CVs offered as one-click examples in the app |
 
 ```bash
 curl -F "file=@backend/data/samples/data.txt" -F "location=Paris" \
@@ -134,11 +135,10 @@ agents can both follow.
   evaluation data exists to justify them.
 - Scanned PDFs (no text layer) and legacy `.doc` files are rejected with an explanation.
 - The cover letter is a template, not free-form writing.
-- The interface fonts are trial / personal-use licences: replace them before a public deployment.
 
 Detailed backlog: `specs/001-cv-matching-pipeline/tasks.md` and `specs/002-dashboard-ui/tasks.md`.
 
 ## Tech stack
 
 **Backend** Python 3.12 · FastAPI · PyTorch · scikit-learn · rank-bm25 · PyMuPDF · uv · ruff · pytest
-**Frontend** Next.js 15 · React 19 · TypeScript · Tailwind CSS · Framer Motion
+**Frontend** Next.js 15 · React 19 · TypeScript · Tailwind CSS · Framer Motion · Geist (OFL)

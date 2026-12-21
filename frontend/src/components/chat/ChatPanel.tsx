@@ -8,6 +8,7 @@ import Typewriter from '@/components/chat/Typewriter';
 import UploadZone from '@/components/chat/UploadZone';
 import { AlertIcon, DocumentIcon, SparkIcon } from '@/components/icons';
 import type { ChatMessage } from '@/hooks/useChat';
+import type { ServiceState } from '@/hooks/useService';
 import type { Match } from '@/lib/types';
 
 interface ChatPanelProps {
@@ -15,6 +16,7 @@ interface ChatPanelProps {
   busy: boolean;
   /** Best score as a percentage, or null before the first analysis. */
   bestMatch: number | null;
+  service: ServiceState;
   onFile: (file: File) => void;
   onGenerateLetter: (match: Match) => void;
   onTyped: (id: number) => void;
@@ -31,6 +33,7 @@ export default function ChatPanel({
   messages,
   busy,
   bestMatch,
+  service,
   onFile,
   onGenerateLetter,
   onTyped,
@@ -62,12 +65,27 @@ export default function ChatPanel({
     <div className="chat-container">
       <div className="chat-header">
         <div>
-          <h2 className="font-tt-ramillas text-lg text-[--text-primary]">Chat with PathFinder</h2>
-          <p className="text-sm text-[--text-secondary]">Find your perfect internship match</p>
+          <h2 className="chat-title">Chat with PathFinder</h2>
+          {service.health === undefined ? (
+            <p className="status-pill">
+              <span className="status-dot" />
+              Connecting…
+            </p>
+          ) : service.health ? (
+            <p className="status-pill status-online">
+              <span className="status-dot" />
+              {service.health.internships} internships indexed
+            </p>
+          ) : (
+            <p className="status-pill status-offline">
+              <span className="status-dot" />
+              Analysis service offline
+            </p>
+          )}
         </div>
         <div className="text-right">
-          <div className="font-tt-ramillas text-2xl text-[--accent]">{bestMatch === null ? '–' : `${bestMatch}%`}</div>
-          <div className="text-sm text-[--text-secondary]">Best Match</div>
+          <div className="numeric text-xl font-semibold">{bestMatch === null ? '–' : `${bestMatch}%`}</div>
+          <div className="text-xs text-[--text-tertiary]">Best match</div>
         </div>
       </div>
 
@@ -95,7 +113,7 @@ export default function ChatPanel({
                 {message.text}
               </div>
             )}
-            {message.kind === 'upload' && <UploadZone onFile={onFile} disabled={busy} />}
+            {message.kind === 'upload' && <UploadZone onFile={onFile} disabled={busy} samples={service.samples} />}
             {message.kind === 'error' && (
               <div className="message-content" role="alert">
                 <AlertIcon className="mr-2 inline h-4 w-4 align-text-bottom" />

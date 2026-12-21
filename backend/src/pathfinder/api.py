@@ -12,7 +12,13 @@ from pathfinder.config import get_settings
 from pathfinder.extraction import ExtractionError, extract_text
 from pathfinder.letter import generate_cover_letter
 from pathfinder.pipeline import Pipeline
-from pathfinder.schemas import AnalyzeResponse, CoverLetterRequest, CoverLetterResponse, Health
+from pathfinder.schemas import (
+    AnalyzeResponse,
+    CoverLetterRequest,
+    CoverLetterResponse,
+    Health,
+    SampleCV,
+)
 
 logger = logging.getLogger("pathfinder")
 
@@ -50,6 +56,25 @@ def health(request: Request) -> Health:
         internships=len(pipeline.index),
         transformer_loaded=pipeline.domains.neural is not None,
     )
+
+
+# Synthetic CVs shipped with the project, so the app can be tried without a file at hand.
+SAMPLE_CVS = {
+    "data": "Data & AI student",
+    "cyber": "Cybersecurity student",
+    "software": "Software engineering student",
+    "commercial": "Business student",
+}
+
+
+@app.get("/api/v1/samples", response_model=list[SampleCV])
+def samples() -> list[SampleCV]:
+    folder = get_settings().data_dir / "samples"
+    return [
+        SampleCV(id=name, label=label, text=(folder / f"{name}.txt").read_text(encoding="utf-8"))
+        for name, label in SAMPLE_CVS.items()
+        if (folder / f"{name}.txt").exists()
+    ]
 
 
 @app.post("/api/v1/analyze", response_model=AnalyzeResponse)

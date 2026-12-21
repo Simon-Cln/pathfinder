@@ -78,3 +78,10 @@ def test_cover_letter_from_an_analysis(client, sample_cv):
     assert response.status_code == 200
     letter = response.json()["letter"]
     assert match["company"] in letter and letter.rstrip().endswith("Lucas Bernard")
+
+
+def test_samples_can_be_analyzed(client):
+    samples = client.get("/api/v1/samples").json()
+    assert {s["id"] for s in samples} == {"data", "cyber", "software", "commercial"}
+    files = {"file": ("sample-data.txt", samples[0]["text"].encode(), "text/plain")}
+    assert client.post("/api/v1/analyze", files=files).json()["domain"]["domain"] == "Data"

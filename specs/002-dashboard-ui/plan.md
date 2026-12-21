@@ -40,3 +40,22 @@
 `pages/` router, `ChatInterface`, `InternshipCarousel`, `Background`, `TypewriterText`,
 `AIAvatar`, `PdfViewer`, `LoadingSpinner`, `lib/llm/*`, the unused `/api/chatbot` route,
 template SVGs, 16 unused font files.
+
+## Visual refresh (second pass)
+
+Direction taken from current practice for AI assistants and SaaS dashboards: quiet surfaces
+with hairline borders, one sans-serif family with a monospace for figures, the assistant
+speaking on the page while only the user gets a bubble, starter suggestions instead of an empty
+box, and a visible statement of what the system is working with.
+
+- **Tokens.** Every colour, shadow and radius is a CSS variable with a `[data-theme='dark']`
+  override; no component hard-codes a colour.
+- **Theme.** An inline script in `layout.tsx` sets `data-theme` before paint; `ThemeToggle`
+  keeps it in `localStorage`.
+- **Fonts.** The `geist` package (OFL) replaces the trial and personal-use fonts, which are
+  removed from the repository.
+- **Score ring.** An SVG circle with `pathLength=100`, so the dash offset is the percentage.
+- **`useService`.** One call to `/health` and `/api/v1/samples` on load feeds the status line
+  and the sample chips; both degrade silently when the API is down.
+
+New dependency: `geist` (fonts shipped locally, no network request at runtime).

@@ -5,8 +5,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        "tt-ramillas": ["TTRamillas", "serif"],
-        ppmori: ["PPMori", "system-ui", "sans-serif"],
+        sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
       },
     },
   },
