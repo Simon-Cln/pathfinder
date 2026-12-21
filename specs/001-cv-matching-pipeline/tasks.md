@@ -16,17 +16,18 @@
 - [x] T12 `pathfinder-eval` and `models/metrics.json` (FR-12)
 - [x] T13 Test suite, ruff, CI
 
+Semantic retrieval and live offer ingestion, first listed here as backlog, are specified and
+tracked in `specs/003-live-offers-semantic-ranking/`.
+
 ## Backlog
 
 - [ ] B01 **Real evaluation data.** Collect consented, anonymised CVs and annotate CV ↔ offer
   relevance; replace the title-keyword sanity metric with nDCG on those pairs.
-- [ ] B02 **Semantic retrieval.** Add a dense signal (multilingual sentence embeddings) fused
-  with BM25, then a cross-encoder re-ranker on the top 20; keep it only if B01 shows a gain.
 - [ ] B03 **Skill discovery.** Train the BiLSTM tagger with distant supervision from the
   taxonomy and measure recall on held-out skill names before serving it.
-- [ ] B04 **Letter writer behind the same endpoint.** Optional LLM provider that receives the
-  structured profile and offer, with the template as fallback and the "nothing invented" rule
-  enforced by checking the output against the profile.
-- [ ] B05 **Offer ingestion.** Scheduled import from job boards instead of the static JSON.
+- [ ] B04 **Letter writer behind the same endpoint.** A language model run locally (the
+  constitution rules out sending CV content to a hosted one) that receives the structured
+  profile and offer, with the template as fallback and the "nothing invented" rule enforced by
+  checking the output against the profile.
 - [ ] B06 **OCR** for scanned PDFs.
 - [ ] B07 Calibrate the ensemble weight on real CVs (B01) instead of the default 0.5.

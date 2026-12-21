@@ -12,10 +12,15 @@ _The recording above shows v0.1; the layout is the same, the visual design and t
 
 1. **Reads the CV** – PDF, DOCX or text, in memory (nothing is stored).
 2. **Understands it** – skills through a French/English taxonomy, profile sections, and a
-   domain: Data, Cybersecurity, Software or Other.
-3. **Ranks 93 internship offers** on three visible signals: content relevance, share of the
-   required skills found in the CV, and domain fit.
-4. **Drafts a cover letter** in French for any offer, without inventing experience.
+   domain (Data, Cybersecurity, Software or Other) voted by three classifiers.
+3. **Fetches internship offers** – live from job APIs when a source is configured, otherwise
+   from a demo catalogue of 93 offers shipped with the project.
+4. **Ranks them in two stages** – keywords, meaning (multilingual embeddings), skills and
+   domain first; then a re-ranking model reads the profile and each shortlisted offer together.
+   Every signal is shown next to the score.
+5. **Drafts a cover letter** in French for any offer, without inventing experience.
+
+Everything runs on the machine that hosts the API: a CV is never sent to a third party.
 
 ## Architecture
 
@@ -23,19 +28,26 @@ _The recording above shows v0.1; the layout is the same, the visual design and t
 flowchart LR
     B[Browser<br/>Next.js dashboard] -- "/api/backend/*" --> N[Next.js rewrite]
     N --> A[FastAPI<br/>pathfinder.api]
+    J[Job APIs<br/>France Travail · Adzuna · Arbeitnow] -- "fixed keywords only" --> O[offer store<br/>cache · fallback catalogue]
     A --> X[extraction<br/>PDF · DOCX · text]
     X --> S[skills<br/>taxonomy]
     X --> P[profile<br/>sections · checklist]
-    X --> D[domain ensemble<br/>TF-IDF + logistic regression<br/>BPE + transformer]
-    S --> R[ranking<br/>BM25 + TF-IDF · skills · domain]
+    X --> D[domain ensemble<br/>TF-IDF · in-house transformer · embeddings]
+    O --> R
+    S --> R[stage 1<br/>keywords · meaning · skills · domain]
     D --> R
-    R --> A
+    P --> R
+    R --> C[stage 2<br/>cross-encoder re-ranker]
+    C --> A
     P --> L[cover letter]
 ```
 
-The NLP core is written from scratch in `backend/src/pathfinder/nlp/`: a byte-pair-encoding
-tokenizer and a 3-layer transformer encoder (770 k parameters) pre-trained with masked language
-modelling, then fine-tuned to classify CVs.
+Two layers of NLP work together. The first is written from scratch in
+`backend/src/pathfinder/nlp/`: a byte-pair-encoding tokenizer and a 3-layer transformer encoder
+(770 k parameters) pre-trained with masked language modelling, then fine-tuned to classify CVs.
+The second uses two compact pretrained models run locally with `sentence-transformers`:
+`multilingual-e5-small` for embeddings and `mmarco-mMiniLMv2` as re-ranker. Without them
+(`PATHFINDER_SEMANTIC=false`, or no network on first start) the app falls back to keywords.
 
 ## Quick start
 
@@ -48,8 +60,26 @@ make install      # backend: uv sync · frontend: npm ci
 make dev          # API on http://127.0.0.1:8000, app on http://localhost:3000
 ```
 
-Open http://localhost:3000 and drop one of the sample CVs from `backend/data/samples/`.
-The trained models are in the repository, so no training is needed to run the app.
+Open http://localhost:3000 and click one of the sample CVs, or drop your own.
+The trained in-house models are in the repository; the two pretrained models (about 1 GB)
+are downloaded on the first start.
+
+### Live offers
+
+Out of the box the app serves the demo catalogue – examples, not current postings. To get
+real, current offers, set a source in `backend/.env` (template: `backend/.env.example`):
+
+| Source | Coverage | Needs |
+|---|---|---|
+| France Travail | France, official job board | free key from [francetravail.io](https://francetravail.io/data/api) |
+| Adzuna | France, aggregator | free key from [developer.adzuna.com](https://developer.adzuna.com) |
+| Arbeitnow | mostly Germany, some Paris start-ups | nothing: `PATHFINDER_OFFER_SOURCES=arbeitnow` |
+
+Offers are cached under `backend/var/` and fetched again every six hours (or from the refresh
+button in the chat header). Only fixed search keywords ("stage data scientist", …) are sent to
+these services. If every source fails, the last cache, then the demo catalogue, is served.
+The France Travail and Adzuna connectors are covered by tests on recorded response shapes but
+have not been run against the real services, which require credentials; Arbeitnow has.
 
 | Command | Effect |
 |---|---|
@@ -67,10 +97,11 @@ Interactive documentation is served at http://127.0.0.1:8000/docs.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health` | Status, number of indexed offers, whether the transformer is loaded |
+| `GET /health` | Status, loaded models, offer sources and their freshness |
 | `POST /api/v1/analyze` | Multipart: `file` (PDF/DOCX/TXT ≤ 5 MB) or `text`, optional `location`, `top_k` |
 | `POST /api/v1/cover-letter` | JSON: profile + offer → letter |
 | `GET /api/v1/samples` | Synthetic CVs offered as one-click examples in the app |
+| `POST /api/v1/offers/refresh` | Fetch the live sources again (at most once a minute) |
 
 ```bash
 curl -F "file=@backend/data/samples/data.txt" -F "location=Paris" \
@@ -78,29 +109,44 @@ curl -F "file=@backend/data/samples/data.txt" -F "location=Paris" \
 ```
 
 Every score in a response is a float between 0 and 1; each match carries its `breakdown`
-(`text`, `skills`, `domain`), `matched_skills` and `missing_skills`.
+(`text`, `semantic`, `skills`, `domain`, `rerank` – `null` for a signal that could not be
+computed), `matched_skills`, `missing_skills`, and the `url` of the posting when known.
 
 ## Results
 
 Measured with `make evaluate` (seed 13). Read the caveats: they matter more than the numbers.
 
-| | v0.1 (commit `3304eb0`) | v0.2 |
-|---|---|---|
-| Tokenizer vocabulary | 41 tokens (merges never applied) | 2 006 tokens, 1 909 merges |
-| MLM, masked-token accuracy (validation) | not measured; inputs were all `<UNK>` | 69.9 % |
-| Transformer alone, domain accuracy | 25.7 % – always answers "Other" ¹ | 100 % ² |
-| Full classifier, domain accuracy | 83.5 % ¹ (Cyber: 19 / 51) | 100 % ² |
-| Hand-written sample CVs classified correctly | – | 5 / 5 ³ |
-| Top-5 offers in the CV's domain | – | 94.2 % (88.8 % with text relevance alone) ⁴ |
-| Analysis time, per request | 2 s of `sleep` + processing | 10–30 ms + PDF parsing |
+**Domain classification** (accuracy)
 
-¹ On all 206 labelled CVs, which that version had been trained on.
-² On the 32 held-out CVs. **The labelled CVs are generated from templates**, so this shows the
-models learn the templates, not that they generalise to real résumés.
-³ `backend/data/samples/`. These five files were looked at while tuning the training recipe –
-an out-of-template sanity check, not a test set.
-⁴ Offers are labelled by keywords in their title: a rough consistency check, not a relevance
-benchmark. Building a real one is the first item of the backlog.
+| | lexical | in-house transformer | embeddings | ensemble |
+|---|---|---|---|---|
+| 32 held-out synthetic CVs (French) ¹ | 100 % | 100 % | 100 % | 100 % |
+| 5 hand-written French samples ² | 5 / 5 | 5 / 5 | 5 / 5 | 5 / 5 |
+| 6 English CVs ³ | 6 / 6 | 2 / 6 | 6 / 6 | 6 / 6 |
+
+**Ranking** – share of the top-5 offers whose title is in the CV's domain ⁴
+
+| Configuration | 48 French CVs | 6 English CVs |
+|---|---|---|
+| Keywords, skills, domain | 95.8 % | 93.3 % |
+| + embeddings | 99.2 % | 96.7 % |
+| + re-ranker (default) | 99.6 % | 100 % |
+
+**Against v0.1** (commit `3304eb0`): its tokenizer had 41 tokens because merges were never
+applied, its transformer answered "Other" for every CV (25.7 % accuracy), the whole classifier
+reached 83.5 % on its own training data, and each request slept two seconds. An analysis now
+takes about 350 ms on a laptop CPU with the semantic models, 20 ms without.
+
+¹ **The labelled CVs are generated from templates**: this shows the models learn the templates,
+not that they generalise to real résumés.
+² `backend/data/samples/`, looked at while tuning the training recipe – a sanity check, not a test set.
+³ `backend/data/samples_en/`, written for this evaluation, also synthetic. The in-house
+transformer saw French only, which is why it counts for half a vote.
+⁴ Offers are labelled by keywords in their title, on the demo catalogue: a consistency check
+that is close to its ceiling, not a relevance benchmark. Several design choices (profile
+summary instead of full CV text for embeddings, query written in the offer's language for the
+re-ranker) were made by looking at results on live offers, where no labels exist. A benchmark
+of real CV / offer pairs judged by people is the first item of the backlog.
 
 ## Repository layout
 
@@ -110,6 +156,7 @@ backend/
   tests/                pytest suite
   data/                 offers, labelled CVs (synthetic), corpus, sample CVs
   models/               tokenizer.json, domain_classifier.pt, metrics.json
+  var/                  runtime caches (offers, embeddings), not versioned
   scripts/              generators of the synthetic corpus and CVs
 frontend/
   src/app/              page, layout, styles
@@ -130,9 +177,11 @@ agents can both follow.
 
 ## Limits and next steps
 
-- The catalogue is a static file of 94 offers; there is no live ingestion.
-- Text relevance is lexical. A dense retrieval signal and a re-ranker are planned once real
-  evaluation data exists to justify them.
+- No benchmark with human relevance judgements yet, so ranking quality is argued from sanity
+  checks and inspection, not proven.
+- Live coverage of French internships depends on keys you provide; the keyless source is
+  mostly German. Offers from live sources rarely list skills: they are read from the text.
+- The skill taxonomy is hand-written (about 120 entries), not a full reference such as ESCO.
 - Scanned PDFs (no text layer) and legacy `.doc` files are rejected with an explanation.
 - The cover letter is a template, not free-form writing.
 
@@ -140,5 +189,5 @@ Detailed backlog: `specs/001-cv-matching-pipeline/tasks.md` and `specs/002-dashb
 
 ## Tech stack
 
-**Backend** Python 3.12 · FastAPI · PyTorch · scikit-learn · rank-bm25 · PyMuPDF · uv · ruff · pytest
+**Backend** Python 3.12 · FastAPI · PyTorch · sentence-transformers · scikit-learn · rank-bm25 · PyMuPDF · httpx · uv · ruff · pytest
 **Frontend** Next.js 15 · React 19 · TypeScript · Tailwind CSS · Framer Motion · Geist (OFL)

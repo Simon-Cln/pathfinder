@@ -5,13 +5,14 @@ constraints; it may not relax these.
 
 ## 1. The student's data stays the student's
 
-A CV is processed in memory for the duration of a request. It is not written to disk, not
-logged, not sent to a third party. Real CVs never enter the repository.
+A CV is processed in memory for the duration of a request. It is not written to disk (caches
+included), not logged, not sent to a third party: every model runs locally, and the only data
+sent to external job APIs are fixed search keywords. Real CVs never enter the repository.
 
 ## 2. A score must be explainable
 
-Every number shown to a student can be traced to its inputs: the ranking exposes its three
-signals, matched and missing skills are listed, and the domain decision shows each model's
+Every number shown to a student can be traced to its inputs: the ranking exposes each of
+its signals, matched and missing skills are listed, and the domain decision shows each model's
 vote. No constant is presented as a result, and "no result" is displayed as such.
 
 ## 3. Nothing is invented
@@ -27,8 +28,9 @@ data the models were not fitted on. Evaluation data that is synthetic is labelle
 ## 5. The core NLP is ours to read
 
 Tokenizer, encoder and training loops are written in this repository and stay small enough to
-be read in one sitting. Libraries are welcome around them (HTTP, PDF parsing, linear models),
-not instead of them.
+be read in one sitting. Pretrained models may be added on top when a measurement shows what
+they bring, provided they run locally, are small enough for a laptop CPU, and the pipeline
+still works without them.
 
 ## 6. Degrade, don't break
 

@@ -7,8 +7,9 @@ anything; `specs/constitution.md` holds the rules that are not up for negotiatio
 
 PathFinder.ai matches a student's CV with internship offers and drafts a cover-letter template.
 
-- `backend/` – Python 3.12 service (FastAPI). NLP pipeline written from scratch: BPE tokenizer,
-  transformer encoder (MLM pre-training + domain classification), skill taxonomy, hybrid ranking.
+- `backend/` – Python 3.12 service (FastAPI). In-house NLP (BPE tokenizer, transformer encoder),
+  skill taxonomy, live offer connectors, two-stage ranking with local embedding and re-ranking
+  models.
 - `frontend/` – Next.js 15 / React 19 / Tailwind dashboard. Talks to the API through the
   `/api/backend/*` rewrite declared in `frontend/next.config.ts`.
 - `specs/` – one folder per feature: `spec.md` (what and why), `plan.md` (how), `tasks.md` (status).
@@ -25,8 +26,11 @@ PathFinder.ai matches a student's CV with internship offers and drafts a cover-l
 | Frontend checks | `cd frontend && npm run lint && npm run typecheck && npm run build` |
 | Retrain the models | `make train` (about one minute, CPU or Apple GPU) |
 | Measure the pipeline | `make evaluate` (writes `backend/models/metrics.json`) |
+| Semantic-layer tests | `cd backend && PATHFINDER_TEST_SEMANTIC=1 uv run pytest tests/test_semantic.py` |
 
-Run the checks of the side you touched before saying a change is done. CI runs all of them.
+Run the checks of the side you touched before saying a change is done. CI runs all of them
+except the semantic-layer tests, which download models: run those locally when you touch
+`semantic.py`, `matching.py` or the domain ensemble. The default suite makes no network call.
 
 ## How to work: spec first
 
@@ -61,7 +65,11 @@ Small fixes (typo, dependency bump, refactor without behaviour change) skip step
 
 - **Personal data.** CVs are personal data: never commit a real CV, never log CV content (sizes
   and labels only), never write uploads to disk. Sample data must be synthetic.
-- **Data files are inputs.** Code must not modify anything under `backend/data/` at runtime.
+- **Nothing from a CV leaves the machine.** No hosted model or API may receive CV text; job
+  APIs get fixed keywords only. Error messages from HTTP clients are logged by type, never in
+  full (URLs can hold API keys).
+- **Data files are inputs.** Code must not modify anything under `backend/data/` at runtime;
+  caches go to `backend/var/`.
 - **Model artefacts.** Only `tokenizer.json`, `domain_classifier.pt` and `metrics.json` are
   versioned; retrain all of them together (`make train && make evaluate`), never one alone.
 - **No invented facts** in generated letters: a paragraph without source data is omitted.

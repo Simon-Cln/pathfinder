@@ -1,6 +1,6 @@
 # 001 – CV matching pipeline
 
-Status: implemented (v0.2) · Owner: backend
+Status: implemented (v0.2), extended by spec 003 (v0.3) · Owner: backend
 
 ## Problem
 
