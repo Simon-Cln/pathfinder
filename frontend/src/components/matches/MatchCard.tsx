@@ -1,11 +1,13 @@
-import { BoltIcon, CheckIcon, ClockIcon, PinIcon } from '@/components/icons';
-import { percent, scoreLevel } from '@/lib/format';
+import { BoltIcon, CheckIcon, ClockIcon, ExternalLinkIcon, PinIcon } from '@/components/icons';
+import { percent, scoreLevel, shortDate } from '@/lib/format';
 import type { Breakdown, Match } from '@/lib/types';
 
 const SIGNALS: { key: keyof Breakdown; label: string; hint: string }[] = [
-  { key: 'text', label: 'Content', hint: 'How closely the offer text matches your CV' },
-  { key: 'skills', label: 'Skills', hint: 'Share of the required skills found in your CV' },
+  { key: 'text', label: 'Keywords', hint: 'Words your CV shares with the offer' },
+  { key: 'semantic', label: 'Meaning', hint: 'How close your profile and the offer are in meaning, whatever the wording or language' },
+  { key: 'skills', label: 'Skills', hint: 'Share of the offer’s skills found in your CV' },
   { key: 'domain', label: 'Domain', hint: 'How well the offer fits your field' },
+  { key: 'rerank', label: 'Relevance', hint: 'A second model read your profile and this offer together' },
 ];
 
 // Full class names, so Tailwind keeps them in the generated CSS.
@@ -34,16 +36,21 @@ export function ScoreRing({ score }: { score: number }) {
 }
 
 function BreakdownBars({ breakdown }: { breakdown: Breakdown }) {
+  // A signal the pipeline could not compute (model off, offer without skills) is left out.
+  const signals = SIGNALS.flatMap((signal) => {
+    const value = breakdown[signal.key];
+    return value === null || value === undefined ? [] : [{ ...signal, value }];
+  });
   return (
-    <dl className="breakdown">
-      {SIGNALS.map(({ key, label, hint }) => (
+    <dl className="breakdown" style={{ gridTemplateColumns: `repeat(${signals.length}, minmax(0, 1fr))` }}>
+      {signals.map(({ key, label, hint, value }) => (
         <div key={key} title={hint}>
-          <div className="flex items-center justify-between text-xs">
-            <dt className="text-[--text-secondary]">{label}</dt>
-            <dd className="text-[--text-primary]">{percent(breakdown[key])}%</dd>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <dt className="truncate text-[--text-secondary]">{label}</dt>
+            <dd className="text-[--text-primary]">{percent(value)}%</dd>
           </div>
           <div className="breakdown-track">
-            <div className="breakdown-value" style={{ width: `${percent(breakdown[key])}%` }} />
+            <div className="breakdown-value" style={{ width: `${percent(value)}%` }} />
           </div>
         </div>
       ))}
@@ -83,20 +90,19 @@ export default function MatchCard({ match, onGenerateLetter, busy = false }: Mat
         <ScoreRing score={match.score} />
       </header>
 
-      {(match.experience_level || match.source || match.location_match) && (
-        <div className="flex flex-wrap gap-2">
-          {match.location_match && <span className="pill pill-accent">Preferred location</span>}
-          {match.experience_level && <span className="pill">{match.experience_level}</span>}
-          {match.source && <span className="pill">{match.source}</span>}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {match.location_match && <span className="pill pill-accent">Preferred location</span>}
+        {match.experience_level && <span className="pill">{match.experience_level}</span>}
+        {match.source && <span className="pill">{match.source}</span>}
+        {shortDate(match.posted_at) && <span className="pill">Posted {shortDate(match.posted_at)}</span>}
+      </div>
 
       {match.description && <p className="match-description">{match.description}</p>}
 
       {match.required_skills.length > 0 && (
         <div>
           <p className="match-section-label">
-            Required skills · {match.matched_skills.length}/{match.matched_skills.length + match.missing_skills.length} in your CV
+            {match.skills_inferred ? 'Skills mentioned in the offer' : 'Required skills'} · {match.matched_skills.length}/{match.matched_skills.length + match.missing_skills.length} in your CV
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {[...new Set(match.required_skills)].map((skill) =>
@@ -117,7 +123,13 @@ export default function MatchCard({ match, onGenerateLetter, busy = false }: Mat
 
       <BreakdownBars breakdown={match.breakdown} />
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {match.url && (
+          <a className="upload-button" href={match.url} target="_blank" rel="noopener noreferrer">
+            View offer
+            <ExternalLinkIcon className="h-3.5 w-3.5" />
+          </a>
+        )}
         <button type="button" className="button button-small" disabled={busy} onClick={() => onGenerateLetter(match)}>
           <BoltIcon className="h-4 w-4" />
           Generate a cover letter template

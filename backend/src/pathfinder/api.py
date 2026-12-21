@@ -1,10 +1,13 @@
 """HTTP API. Run with ``uv run pathfinder-api`` (or ``uvicorn pathfinder.api:app``)."""
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+import time
+from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
 from pathfinder import profile as profile_module
@@ -17,25 +20,52 @@ from pathfinder.schemas import (
     CoverLetterRequest,
     CoverLetterResponse,
     Health,
+    OffersStatus,
     SampleCV,
 )
 
 logger = logging.getLogger("pathfinder")
 
 
+MIN_REFRESH_INTERVAL_SECONDS = 60
+
+
+async def _refresh_periodically(pipeline: Pipeline, interval: float) -> None:
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            await run_in_threadpool(pipeline.refresh_offers)
+        except Exception:  # a failed refresh must never stop the next one
+            logger.exception("periodic offer refresh failed")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    app.state.pipeline = Pipeline(get_settings())
+    settings = get_settings()
+    pipeline = Pipeline(settings)
+    app.state.pipeline = pipeline
+    app.state.last_manual_refresh = float("-inf")
     logger.info(
-        "Ready: %d internships indexed, transformer %s",
-        len(app.state.pipeline.index),
-        "loaded" if app.state.pipeline.domains.neural else "absent (lexical classifier only)",
+        "Ready: %d offers (%s), transformer %s, semantic models %s",
+        len(pipeline.index),
+        "live" if pipeline.snapshot.live else "bundled catalogue",
+        "loaded" if pipeline.domains.neural else "absent",
+        "loaded" if pipeline.semantic else "absent (lexical ranking only)",
     )
+    refresher = None
+    if pipeline.store.sources:
+        refresher = asyncio.create_task(
+            _refresh_periodically(pipeline, settings.offers_ttl_minutes * 60)
+        )
     yield
+    if refresher:
+        refresher.cancel()
+        with suppress(asyncio.CancelledError):
+            await refresher
 
 
-app = FastAPI(title="PathFinder API", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="PathFinder API", version="0.3.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
@@ -48,6 +78,17 @@ def _pipeline(request: Request) -> Pipeline:
     return request.app.state.pipeline
 
 
+def _offers_status(pipeline: Pipeline) -> OffersStatus:
+    snapshot = pipeline.snapshot
+    return OffersStatus(
+        count=len(pipeline.index),
+        live=snapshot.live,
+        updated_at=snapshot.updated_at,
+        sources=snapshot.sources,
+        errors=snapshot.errors,
+    )
+
+
 @app.get("/health", response_model=Health)
 def health(request: Request) -> Health:
     pipeline = _pipeline(request)
@@ -55,7 +96,22 @@ def health(request: Request) -> Health:
         status="ok",
         internships=len(pipeline.index),
         transformer_loaded=pipeline.domains.neural is not None,
+        semantic_loaded=pipeline.semantic is not None,
+        reranker_loaded=pipeline.semantic is not None and pipeline.semantic.reranker is not None,
+        offers=_offers_status(pipeline),
     )
+
+
+@app.post("/api/v1/offers/refresh", response_model=OffersStatus)
+def refresh_offers(request: Request) -> OffersStatus:
+    """Fetch the live sources again (at most once a minute)."""
+    pipeline = _pipeline(request)
+    now = time.monotonic()
+    if now - request.app.state.last_manual_refresh < MIN_REFRESH_INTERVAL_SECONDS:
+        raise HTTPException(429, "Offers were refreshed less than a minute ago.")
+    request.app.state.last_manual_refresh = now
+    pipeline.refresh_offers(force=True)
+    return _offers_status(pipeline)
 
 
 # Synthetic CVs shipped with the project, so the app can be tried without a file at hand.

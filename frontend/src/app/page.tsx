@@ -106,7 +106,12 @@ export default function Home() {
             )}
 
             {activeTab === 'profile' && (
-              <SettingsView settings={settings} onSave={saveSettings} profile={analysis?.profile ?? null} />
+              <SettingsView
+                settings={settings}
+                onSave={saveSettings}
+                profile={analysis?.profile ?? null}
+                health={service.health}
+              />
             )}
           </div>
         </main>

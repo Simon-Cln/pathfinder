@@ -1,6 +1,6 @@
 [project]
 name = "pathfinder"
-version = "0.2.0"
+version = "0.3.0"
 description = "CV analysis and internship matching service for PathFinder.ai"
 requires-python = ">=3.11,<3.14"
 dependencies = [
@@ -14,6 +14,8 @@ dependencies = [
     "rank-bm25>=0.2.2",
     "pymupdf>=1.24",
     "torch>=2.2",
+    "sentence-transformers>=3",
+    "httpx>=0.27",
 ]
 
 [project.scripts]

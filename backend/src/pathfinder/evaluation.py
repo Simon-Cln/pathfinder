@@ -1,31 +1,27 @@
 """``pathfinder-eval``: measures the pipeline on data it was not fitted on.
 
-* Domain classification on the held-out test split (lexical, transformer, ensemble) and on
-  the hand-written sample CVs of ``data/samples``.
-* Ranking sanity check: share of the top-5 offers whose title belongs to the CV's domain,
-  for the full ranker and for BM25 alone.
+* Domain classification, per model and for the ensemble, on the held-out French test split,
+  on the hand-written French samples and on English CVs (a language absent from training).
+* Ranking sanity check: share of the top-5 offers whose title belongs to the CV's domain, for
+  each ranking configuration (lexical, + embeddings, + re-ranker), on French and English CVs.
 
 Results are printed and written to ``models/metrics.json``.
 """
 
 import json
 import re
+from dataclasses import replace
 
 import numpy as np
 
 from pathfinder.config import get_settings
-from pathfinder.datasets import (
-    DOMAINS,
-    Example,
-    load_corpus_blocks,
-    load_internships,
-    load_labeled_cvs,
-    stratified_split,
-    weak_offer_examples,
-)
+from pathfinder.datasets import DOMAINS, Example, load_labeled_cvs, stratified_split
 from pathfinder.domain import DomainClassifier
-from pathfinder.matching import InternshipIndex, Weights
-from pathfinder.pipeline import OFFER_SAMPLE_WEIGHT
+from pathfinder.matching import InternshipIndex
+from pathfinder.offers.store import OfferStore
+from pathfinder.pipeline import build_domain_classifier, profile_queries, ranking_weights
+from pathfinder.profile import build_profile
+from pathfinder.semantic import SemanticModels
 from pathfinder.skills import SkillExtractor
 from pathfinder.text import clean_document, fold
 from pathfinder.training.classifier import classification_report
@@ -54,13 +50,39 @@ def offer_domain(title: str) -> str | None:
     return None
 
 
+def load_folder(folder, labels: dict[str, str] | None = None) -> list[Example]:
+    """CVs named ``<domain>[_n].txt``; ``labels`` overrides the domain read from the file name."""
+    examples = []
+    for path in sorted(folder.glob("*.txt")):
+        stem = path.stem.split("_")[0]
+        domain = (labels or {}).get(stem, stem.capitalize())
+        if domain in DOMAINS:
+            examples.append(Example(path.read_text(encoding="utf-8"), DOMAINS.index(domain)))
+    return examples
+
+
+def classification(classifier: DomainClassifier, examples: list[Example]) -> dict:
+    """Accuracy of each voter and of the ensemble."""
+    texts = [clean_document(e.text) for e in examples]
+    truth = [e.label for e in examples]
+    vectors = classifier.embedding.semantic.embed_documents(texts) if classifier.embedding else None
+    votes = classifier._votes(texts, vectors)
+    report = {name: classification_report(truth, p.argmax(1).tolist()) for name, p in votes.items()}
+    report["ensemble"] = classification_report(truth, classifier._combine(votes).argmax(1).tolist())
+    return {name: {"accuracy": r["accuracy"], "n": r["n"]} for name, r in report.items()}
+
+
 def domain_precision(index: InternshipIndex, cvs: list[Example], k: int = 5) -> float:
-    labels = [offer_domain(job["title"]) for job in index.jobs]
+    """Share of the top-k offers in the CV's true domain (the domain is given, not predicted)."""
+    labels = {str(job.get("id", i)): offer_domain(job["title"]) for i, job in enumerate(index.jobs)}
     hits = []
     for cv in cvs:
         domain = DOMAINS[cv.label]
         text = clean_document(cv.text)
-        top = index.rank(text, index.skills.extract(text), domain, top_k=k)
+        skills = index.skills.extract(text)
+        queries = profile_queries(domain, build_profile(text, skills))
+        vector = index.semantic.embed_queries(list(queries.values())) if index.semantic else None
+        top = index.rank(text, skills, domain, top_k=k, query_vector=vector, queries=queries)
         hits.append(np.mean([labels[m.id] == domain for m in top]))
     return round(float(np.mean(hits)), 4)
 
@@ -68,69 +90,55 @@ def domain_precision(index: InternshipIndex, cvs: list[Example], k: int = 5) -> 
 def main() -> None:
     settings = get_settings()
     split = stratified_split(load_labeled_cvs(settings.labeled_cvs_dir))
-    offers = weak_offer_examples(load_corpus_blocks(settings.corpus_path))
-    classifier = DomainClassifier.build(
-        split.train + offers,
-        settings.tokenizer_path,
-        settings.classifier_path,
-        neural_weight=settings.neural_weight,
-        sample_weight=[1.0] * len(split.train) + [OFFER_SAMPLE_WEIGHT] * len(offers),
-    )
+    semantic = SemanticModels.load(settings)
+    classifier = build_domain_classifier(settings, cvs=split.train, semantic=semantic)
 
-    texts = [clean_document(e.text) for e in split.test]
-    truth = [e.label for e in split.test]
-    lexical = classifier.lexical.predict_proba(texts)
+    samples_fr = load_folder(settings.data_dir / "samples", SAMPLE_LABELS)
+    samples_en = load_folder(settings.data_dir / "samples_en")
     results: dict = {
         "dataset": {
             "train": len(split.train),
             "val": len(split.val),
             "test": len(split.test),
-            "weak_offers": len(offers),
+            "samples_fr": len(samples_fr),
+            "samples_en": len(samples_en),
         },
-        "domain_test": {"lexical": classification_report(truth, lexical.argmax(1).tolist())},
+        "models": {
+            "transformer": classifier.neural is not None,
+            "embedding": settings.embedding_model if semantic else None,
+            "reranker": settings.reranker_model if semantic and semantic.reranker else None,
+        },
+        "domain": {
+            "test_fr": classification(classifier, split.test),
+            "samples_fr": classification(classifier, samples_fr),
+            "samples_en": classification(classifier, samples_en),
+        },
     }
-    if classifier.neural is not None:
-        neural = classifier.neural.predict_proba(texts)
-        results["domain_test"]["transformer"] = classification_report(
-            truth, neural.argmax(1).tolist()
-        )
-        ensemble = classifier.predict_proba(texts)
-        results["domain_test"]["ensemble"] = classification_report(
-            truth, ensemble.argmax(1).tolist()
-        )
 
-    samples = {}
-    for path in sorted((settings.data_dir / "samples").glob("*.txt")):
-        prediction = classifier.classify(clean_document(path.read_text(encoding="utf-8")))
-        samples[path.stem] = {
-            "expected": SAMPLE_LABELS.get(path.stem),
-            "predicted": prediction.domain,
-            "confidence": prediction.confidence,
-            "models": {
-                name: max(scores, key=scores.get) for name, scores in prediction.models.items()
-            },
-        }
-    results["samples"] = samples
+    snapshot = OfferStore(
+        [], settings.internships_path, settings.cache_dir / "unused.json", 0
+    ).static_snapshot()
+    skills = SkillExtractor(s for job in snapshot.offers for s in job.get("required_skills", []))
+    weights = ranking_weights(settings)
+    configurations = {"lexical": (None, weights)}
+    if semantic:
+        configurations["lexical + embeddings"] = (semantic, replace(weights, rerank=0.0))
+        if semantic.reranker and weights.rerank > 0:
+            configurations["lexical + embeddings + re-ranker"] = (semantic, weights)
 
-    jobs = load_internships(settings.internships_path)
-    skills = SkillExtractor(s for job in jobs for s in job.get("required_skills", []))
     technical = [e for e in split.test + split.val if DOMAINS[e.label] != "Other"]
-    full = InternshipIndex(
-        jobs,
-        skills,
-        classifier,
-        Weights(settings.weight_text, settings.weight_skills, settings.weight_domain),
-    )
-    bm25_only = InternshipIndex(jobs, skills, classifier, Weights(1.0, 0.0, 0.0))
-    results["matching"] = {
-        "cvs": len(technical),
-        "offers": len(full),
-        "offers_with_title_label": sum(offer_domain(j["title"]) is not None for j in full.jobs),
-        "domain_precision_at_5": {
-            "text_only": domain_precision(bm25_only, technical),
-            "full_ranker": domain_precision(full, technical),
-        },
+    ranking: dict = {
+        "offers": len(snapshot.offers),
+        "cvs_fr": len(technical),
+        "cvs_en": len(samples_en),
     }
+    for name, (models, w) in configurations.items():
+        index = InternshipIndex(snapshot.offers, skills, classifier, w, models)
+        ranking[name] = {
+            "domain_precision_at_5_fr": domain_precision(index, technical),
+            "domain_precision_at_5_en": domain_precision(index, samples_en),
+        }
+    results["ranking"] = ranking
 
     settings.metrics_path.write_text(
         json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

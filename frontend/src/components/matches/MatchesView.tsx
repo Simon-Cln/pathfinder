@@ -9,7 +9,8 @@ type SortKey = 'score' | keyof Breakdown;
 const SORTS: { key: SortKey; label: string }[] = [
   { key: 'score', label: 'Overall match' },
   { key: 'skills', label: 'Skills coverage' },
-  { key: 'text', label: 'Content similarity' },
+  { key: 'semantic', label: 'Closeness in meaning' },
+  { key: 'text', label: 'Shared keywords' },
 ];
 
 interface MatchesViewProps {
@@ -22,7 +23,8 @@ interface MatchesViewProps {
 export default function MatchesView({ analysis, busy, onGenerateLetter, onGoToDashboard }: MatchesViewProps) {
   const [sort, setSort] = useState<SortKey>('score');
   const matches = useMemo(() => {
-    const value = (match: Match) => (sort === 'score' ? match.score : match.breakdown[sort]);
+    // A signal that is absent for an offer sorts last.
+    const value = (match: Match) => (sort === 'score' ? match.score : (match.breakdown[sort] ?? -1));
     return [...(analysis?.matches ?? [])].sort((a, b) => value(b) - value(a) || b.score - a.score);
   }, [analysis, sort]);
 

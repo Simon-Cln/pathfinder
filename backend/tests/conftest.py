@@ -1,8 +1,14 @@
 import io
+import os
 import zipfile
 from xml.sax.saxutils import escape
 
 import pytest
+
+# The default suite is hermetic: no model download, no call to a job API. The semantic layer
+# has its own tests, enabled with PATHFINDER_TEST_SEMANTIC=1.
+os.environ["PATHFINDER_SEMANTIC"] = "false"
+os.environ["PATHFINDER_OFFER_SOURCES"] = "static"
 
 from pathfinder.config import get_settings
 from pathfinder.pipeline import Pipeline

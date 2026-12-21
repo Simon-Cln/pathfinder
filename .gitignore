@@ -16,6 +16,9 @@ backend/models/encoder_mlm.pt
 backend/models/ner_tagger.pt
 backend/models/training_report.json
 
+# Runtime caches: fetched offers, embeddings
+backend/var/
+
 # Node / Next.js
 node_modules/
 .next/

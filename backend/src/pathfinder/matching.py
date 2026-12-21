@@ -1,10 +1,20 @@
-"""Ranking of internship offers against a CV.
+"""Ranking of internship offers against a CV, in two stages.
 
-Three signals, each in [0, 1], are combined with configurable weights:
+Stage 1 scores every offer on up to four signals, each in [0, 1]:
 
-* ``text``   – lexical relevance: BM25 and TF-IDF cosine, each scaled by the best offer;
-* ``skills`` – share of the offer's required skills found in the CV;
-* ``domain`` – probability that the offer belongs to the CV's domain.
+* ``text``     – lexical relevance: BM25 and TF-IDF cosine, each scaled by the best offer;
+* ``semantic`` – cosine between multilingual embeddings of a short profile summary and of the
+  opening of the offer, rescaled over the catalogue (finds an offer that describes the same
+  work in other words, or in another language);
+* ``skills``   – share of the offer's skills found in the CV;
+* ``domain``   – probability that the offer belongs to the CV's domain.
+
+Stage 2 hands the shortlist to a cross-encoder, which reads the profile summary and the offer
+together (the summary is written in the language of each offer) and blends its relevance into
+the final score. Unlike the stage-1 signals it is an absolute judgement, so a catalogue with
+nothing relevant yields low scores instead of a flattering "best of a bad lot".
+
+Without the semantic models, stage 1 runs on the three other signals and stage 2 is skipped.
 """
 
 from dataclasses import dataclass, field
@@ -16,21 +26,34 @@ from sklearn.metrics.pairwise import linear_kernel
 
 from pathfinder.datasets import DOMAINS
 from pathfinder.domain import DomainClassifier
+from pathfinder.semantic import SemanticModels
 from pathfinder.skills import SkillExtractor
-from pathfinder.text import fold, tokenize
+from pathfinder.text import detect_language, fold, tokenize
+
+MAX_INFERRED_SKILLS = 12
+# Fewer skills than this read from an offer's text say too little to score coverage on.
+MIN_INFERRED_SKILLS = 3
+# Characters of an offer read by the domain classifiers and the re-ranker: the opening of a
+# posting says what the job is, the rest is mostly company presentation and perks.
+HEAD_CHARS = 700
+# Coverage assumed for an offer whose skills are unknown, when no other offer gives a reference.
+UNKNOWN_COVERAGE = 0.25
 
 
 @dataclass(frozen=True)
 class Weights:
-    text: float = 0.45
+    text: float = 0.15
+    semantic: float = 0.30
     skills: float = 0.35
     domain: float = 0.20
     location_bonus: float = 0.05
+    rerank: float = 0.3
+    rerank_top_n: int = 20
 
 
 @dataclass
 class Match:
-    id: int
+    id: str
     title: str
     company: str
     location: str
@@ -39,10 +62,13 @@ class Match:
     required_skills: list[str]
     source: str
     experience_level: str
+    url: str
+    posted_at: str
     score: float
-    breakdown: dict[str, float]
+    breakdown: dict[str, float | None]
     matched_skills: list[str] = field(default_factory=list)
     missing_skills: list[str] = field(default_factory=list)
+    skills_inferred: bool = False
     location_match: bool = False
 
 
@@ -51,39 +77,66 @@ def _scale(values: np.ndarray) -> np.ndarray:
     return values / top if top > 0 else np.zeros_like(values, dtype=float)
 
 
+def _min_max(values: np.ndarray) -> np.ndarray:
+    low, high = float(values.min()), float(values.max())
+    return (values - low) / (high - low) if high > low else np.ones_like(values, dtype=float)
+
+
 class InternshipIndex:
     def __init__(
-        self, jobs: list[dict], skills: SkillExtractor, domains: DomainClassifier, weights: Weights
+        self,
+        jobs: list[dict],
+        skills: SkillExtractor,
+        domains: DomainClassifier,
+        weights: Weights,
+        semantic: SemanticModels | None = None,
     ) -> None:
-        seen: set[tuple[str, str]] = set()
-        self.jobs: list[dict] = []
-        for job in jobs:
-            key = (fold(job.get("title", "")), fold(job.get("company", "")))
-            if job.get("title") and key not in seen:
-                seen.add(key)
-                self.jobs.append(job)
-
+        self.jobs = [job for job in jobs if job.get("title")]
         self.skills = skills
         self.weights = weights
+        self.semantic = semantic
+
         documents = [self._document(job) for job in self.jobs]
-        tokenized = [tokenize(doc) for doc in documents]
-        self._bm25 = BM25Okapi(tokenized)
+        self._documents = documents
+        self._bm25 = BM25Okapi([tokenize(doc) or ["-"] for doc in documents]) if documents else None
         self._tfidf = TfidfVectorizer(analyzer=tokenize, sublinear_tf=True)
-        self._job_vectors = self._tfidf.fit_transform(documents)
-        # Display label and canonical name of each required skill, per offer.
-        self._job_skills = [
-            list(dict.fromkeys((skills.canonical(s), s) for s in job.get("required_skills", [])))
-            for job in self.jobs
-        ]
+        self._job_vectors = self._tfidf.fit_transform(documents) if documents else None
+
+        # (canonical name, display label) of each skill expected by an offer. Offers from live
+        # sources rarely list skills: they are then read from the offer text.
+        self._job_skills: list[list[tuple[str, str]]] = []
+        self._inferred: list[bool] = []
+        for job, document in zip(self.jobs, documents, strict=True):
+            declared = job.get("required_skills") or []
+            if declared:
+                pairs = list(dict.fromkeys((skills.canonical(s), s) for s in declared))
+            else:
+                found = skills.extract(document)[:MAX_INFERRED_SKILLS]
+                pairs = (
+                    [(name, name) for name in found] if len(found) >= MIN_INFERRED_SKILLS else []
+                )
+            self._job_skills.append(pairs)
+            self._inferred.append(not declared)
+
+        self._heads = [self._head(job) for job in self.jobs]
+        self._languages = [detect_language(head) for head in self._heads]
+        self._embeddings = semantic.embed_passages(self._heads) if semantic and documents else None
         self._job_domains = (
-            domains.lexical.predict_proba(documents) if self.jobs else np.zeros((0, len(DOMAINS)))
+            domains.predict_proba(self._heads, self._embeddings)
+            if documents
+            else np.zeros((0, len(DOMAINS)))
         )
 
     @staticmethod
     def _document(job: dict) -> str:
         title = job.get("title", "")
-        skills = " ".join(job.get("required_skills", []))
-        return f"{title}. {title}. {job.get('description', '')} {skills}"
+        skills = " ".join(job.get("required_skills") or [])
+        return f"{title}. {title}. {job.get('description', '')} {skills}".strip()
+
+    @staticmethod
+    def _head(job: dict) -> str:
+        skills = ", ".join(job.get("required_skills") or [])
+        return f"{job.get('title', '')}. {job.get('description', '')[:HEAD_CHARS]} {skills}".strip()
 
     def __len__(self) -> int:
         return len(self.jobs)
@@ -95,59 +148,93 @@ class InternshipIndex:
         domain: str,
         top_k: int = 5,
         location: str | None = None,
+        query_vector: np.ndarray | None = None,
+        queries: dict[str, str] | None = None,
     ) -> list[Match]:
+        """``queries``: profile summary per language (``fr``, ``en``); ``query_vector``: its embedding."""
         if not self.jobs:
             return []
-        query = tokenize(cv_text)
-        bm25 = _scale(np.clip(self._bm25.get_scores(list(dict.fromkeys(query))), 0, None))
-        cosine = _scale(linear_kernel(self._tfidf.transform([cv_text]), self._job_vectors)[0])
-        text_scores = (bm25 + cosine) / 2
-        domain_scores = self._job_domains[:, DOMAINS.index(domain)]
-        owned = set(cv_skills)
-        wanted_location = fold(location).strip() if location else ""
         w = self.weights
+        tokens = list(dict.fromkeys(tokenize(cv_text)))
+        bm25 = _scale(np.clip(self._bm25.get_scores(tokens), 0, None))
+        cosine = _scale(linear_kernel(self._tfidf.transform([cv_text]), self._job_vectors)[0])
+        text = (bm25 + cosine) / 2
+        domain_fit = self._job_domains[:, DOMAINS.index(domain)]
 
+        use_semantic = self._embeddings is not None and query_vector is not None
+        semantic = _min_max(self._embeddings @ query_vector) if use_semantic else None
+        # Without embeddings, the lexical signal carries the whole "content" weight.
+        w_text = w.text if use_semantic else w.text + w.semantic
+        w_semantic = w.semantic if use_semantic else 0.0
+
+        owned = set(cv_skills)
+        coverage = np.zeros(len(self.jobs))
+        has_skills = np.zeros(len(self.jobs), dtype=bool)
+        for i, pairs in enumerate(self._job_skills):
+            if pairs:
+                has_skills[i] = True
+                coverage[i] = sum(name in owned for name, _ in pairs) / len(pairs)
+
+        # An offer whose skills are unknown is credited with the average coverage of the others:
+        # not knowing must not rank above a partial match.
+        known = coverage[has_skills]
+        assumed = float(known.mean()) if known.size else UNKNOWN_COVERAGE
+        content = w_text * text + (w_semantic * semantic if use_semantic else 0.0)
+        base = (
+            content + w.skills * np.where(has_skills, coverage, assumed) + w.domain * domain_fit
+        ) / (w_text + w_semantic + w.skills + w.domain)
+
+        wanted_location = fold(location).strip() if location else ""
+        located = np.array(
+            [
+                bool(wanted_location) and wanted_location in fold(job.get("location", ""))
+                for job in self.jobs
+            ]
+        )
+        base = np.minimum(1.0, base + w.location_bonus * located)
+
+        shortlist = np.argsort(-base, kind="stable")[: max(top_k, w.rerank_top_n)]
+        rerank = None
+        final = base.copy()
+        if use_semantic and queries and w.rerank > 0:
+            pairs = [
+                (queries.get(self._languages[i], queries["en"]), self._heads[i]) for i in shortlist
+            ]
+            rerank = self.semantic.rerank(pairs)
+            if rerank is not None:
+                final[shortlist] = (1 - w.rerank) * base[shortlist] + w.rerank * rerank
+
+        order = sorted(range(len(shortlist)), key=lambda k: (-final[shortlist[k]], shortlist[k]))
         matches = []
-        for i, job in enumerate(self.jobs):
-            required = self._job_skills[i]
-            matched = [label for name, label in required if name in owned]
-            missing = [label for name, label in required if name not in owned]
-            breakdown = {"text": float(text_scores[i]), "domain": float(domain_scores[i])}
-            if required:
-                breakdown["skills"] = len(matched) / len(required)
-                score = (
-                    w.text * breakdown["text"]
-                    + w.skills * breakdown["skills"]
-                    + w.domain * breakdown["domain"]
-                )
-                score /= w.text + w.skills + w.domain
-            else:  # nothing to cover: rank on the two remaining signals
-                breakdown["skills"] = 0.0
-                score = (w.text * breakdown["text"] + w.domain * breakdown["domain"]) / (
-                    w.text + w.domain
-                )
-            location_match = bool(wanted_location) and wanted_location in fold(
-                job.get("location", "")
-            )
-            if location_match:
-                score = min(1.0, score + w.location_bonus)
+        for k in order[:top_k]:
+            i = int(shortlist[k])
+            job = self.jobs[i]
+            pairs = self._job_skills[i]
             matches.append(
                 Match(
-                    id=i,
+                    id=str(job.get("id", i)),
                     title=job["title"],
                     company=job.get("company", ""),
                     location=job.get("location", ""),
                     duration=job.get("duration", ""),
                     description=job.get("description", ""),
-                    required_skills=list(job.get("required_skills", [])),
+                    required_skills=[label for _, label in pairs],
                     source=job.get("source", ""),
                     experience_level=job.get("experience_level", ""),
-                    score=round(score, 4),
-                    breakdown={k: round(v, 4) for k, v in breakdown.items()},
-                    matched_skills=matched,
-                    missing_skills=missing,
-                    location_match=location_match,
+                    url=job.get("url", ""),
+                    posted_at=job.get("posted_at", ""),
+                    score=round(float(final[i]), 4),
+                    breakdown={
+                        "text": round(float(text[i]), 4),
+                        "semantic": round(float(semantic[i]), 4) if use_semantic else None,
+                        "skills": round(float(coverage[i]), 4) if has_skills[i] else None,
+                        "domain": round(float(domain_fit[i]), 4),
+                        "rerank": round(float(rerank[k]), 4) if rerank is not None else None,
+                    },
+                    matched_skills=[label for name, label in pairs if name in owned],
+                    missing_skills=[label for name, label in pairs if name not in owned],
+                    skills_inferred=self._inferred[i],
+                    location_match=bool(located[i]),
                 )
             )
-        matches.sort(key=lambda m: (-m.score, m.id))
-        return matches[:top_k]
+        return matches

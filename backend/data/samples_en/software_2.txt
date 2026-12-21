@@ -1,0 +1,20 @@
+Aisha Rahman
+Toulouse, France - aisha.rahman@example.org - github.com/example-aisha
+
+PROFILE
+Computer science student interested in backend systems, infrastructure and reliability.
+
+EDUCATION
+Master in Computer Science, Distributed Systems track - Engineering School (2023-2026)
+
+EXPERIENCE
+Backend Engineering Intern - E-commerce platform (2025)
+- Split a monolith into microservices written in Java and Go
+- Deployed services on Kubernetes and set up monitoring and alerting
+
+PROJECTS
+Rate limiter library with a distributed cache
+Infrastructure as code for a three-tier application (Terraform, AWS)
+
+SKILLS
+Java, Go, Python, microservices, Docker, Kubernetes, Terraform, AWS, CI/CD, Linux

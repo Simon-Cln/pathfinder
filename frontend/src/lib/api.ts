@@ -81,10 +81,22 @@ export async function generateCoverLetter(
   return letter;
 }
 
+export interface OffersStatus {
+  count: number;
+  /** False when the bundled demo catalogue is served. */
+  live: boolean;
+  updated_at: string;
+  sources: Record<string, number>;
+  errors: Record<string, string>;
+}
+
 export interface ServiceHealth {
   status: string;
   internships: number;
   transformer_loaded: boolean;
+  semantic_loaded: boolean;
+  reranker_loaded: boolean;
+  offers: OffersStatus;
 }
 
 export interface SampleCv {
@@ -108,4 +120,9 @@ export async function getSamples(): Promise<SampleCv[]> {
   } catch {
     return [];
   }
+}
+
+/** Asks the API to fetch its live sources again. Throws ApiError (429 when asked too often). */
+export function refreshOffers(): Promise<OffersStatus> {
+  return request<OffersStatus>('/api/v1/offers/refresh', { method: 'POST' });
 }

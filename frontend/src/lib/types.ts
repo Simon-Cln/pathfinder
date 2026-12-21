@@ -32,13 +32,19 @@ export interface Profile {
 }
 
 export interface Breakdown {
+  /** Keyword overlap (BM25 + TF-IDF). */
   text: number;
-  skills: number;
+  /** Embedding similarity; null when the semantic models are off. */
+  semantic: number | null;
+  /** Share of the offer's skills found in the CV; null when the offer names none. */
+  skills: number | null;
   domain: number;
+  /** Cross-encoder relevance; null when the re-ranker did not run. */
+  rerank: number | null;
 }
 
 export interface Match {
-  id: number;
+  id: string;
   title: string;
   company: string;
   location: string;
@@ -47,11 +53,17 @@ export interface Match {
   required_skills: string[];
   source: string;
   experience_level: string;
+  /** Link to the original posting, when the source provides one. */
+  url: string;
+  /** ISO date (YYYY-MM-DD) or empty. */
+  posted_at: string;
   /** Overall relevance between 0 and 1. */
   score: number;
   breakdown: Breakdown;
   matched_skills: string[];
   missing_skills: string[];
+  /** True when the offer listed no skills and they were read from its text. */
+  skills_inferred: boolean;
   location_match: boolean;
 }
 

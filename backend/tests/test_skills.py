@@ -72,3 +72,13 @@ def test_plural_and_canonical_names(skills):
 def test_skills_from_the_offer_catalogue_are_recognised(skills):
     assert skills.canonical("financial data analysis") == "Financial Data Analysis"
     assert "Rigueur" in skills.extract("Qualités : rigueur et autonomie")
+
+
+def test_language_detection():
+    from pathfinder.text import detect_language
+
+    assert (
+        detect_language("Nous recherchons un stagiaire pour notre équipe de développement") == "fr"
+    )
+    assert detect_language("We are looking for an intern to join our engineering team") == "en"
+    assert detect_language("Wir suchen einen Werkstudenten für unser Team") == "en"

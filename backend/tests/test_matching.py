@@ -15,8 +15,10 @@ def test_ranking_shape_and_bounds(pipeline):
     assert [m.score for m in matches] == sorted((m.score for m in matches), reverse=True)
     for match in matches:
         assert 0 <= match.score <= 1
-        assert set(match.breakdown) == {"text", "skills", "domain"}
-        assert all(0 <= value <= 1 for value in match.breakdown.values())
+        assert set(match.breakdown) == {"text", "semantic", "skills", "domain", "rerank"}
+        assert all(0 <= match.breakdown[key] <= 1 for key in ("text", "skills", "domain"))
+        # The semantic models are switched off in this suite: their signals are reported absent.
+        assert match.breakdown["semantic"] is None and match.breakdown["rerank"] is None
         assert sorted(match.matched_skills + match.missing_skills) == sorted(
             set(match.required_skills)
         )
@@ -66,3 +68,18 @@ def test_sample_cvs_end_to_end(pipeline, sample_cv, name, domain):
     assert analysis.domain.domain == domain
     assert analysis.domain.scores.keys() == set(DOMAINS)
     assert bool(analysis.matches) == (domain != "Other")
+
+
+def test_skills_are_read_from_the_text_when_an_offer_lists_none(pipeline):
+    from pathfinder.matching import InternshipIndex, Weights
+
+    offers = [
+        {"id": "x:1", "title": "Stage data", "description": "Analyse avec Python, SQL et Tableau."},
+        {"id": "x:2", "title": "Stage accueil", "description": "Accueil des visiteurs."},
+    ]
+    index = InternshipIndex(offers, pipeline.skills, pipeline.domains, Weights())
+    first, second = index.rank("Python et SQL", ["Python", "SQL"], "Data", top_k=2)
+    assert first.id == "x:1" and first.skills_inferred
+    assert first.matched_skills == ["Python", "SQL"] and first.missing_skills == ["Tableau"]
+    assert second.required_skills == [] and 0 <= second.score <= 1
+    assert second.breakdown["skills"] is None  # unknown, not zero

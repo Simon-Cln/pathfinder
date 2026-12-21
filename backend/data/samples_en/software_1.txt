@@ -1,0 +1,24 @@
+Lucas Bennett
+Berlin, Germany - lucas.bennett@example.org - github.com/example-lucas
+
+SUMMARY
+Software engineering student who likes shipping web products end to end. Looking for a full-stack internship.
+
+EDUCATION
+MSc Software Engineering - University of Technology (2024-2026)
+BSc Computer Science - University of Technology (2021-2024)
+
+EXPERIENCE
+Full-Stack Developer Intern - SaaS start-up (2025)
+- Built REST endpoints in Node.js and the matching React screens
+- Added integration tests and a CI pipeline that cut release time in half
+
+PROJECTS
+Task management web app with real-time updates (TypeScript, React, PostgreSQL)
+Mobile app for shared expenses (Flutter)
+
+SKILLS
+JavaScript, TypeScript, React, Node.js, Java, PostgreSQL, Docker, Git, agile development
+
+LANGUAGES
+English (fluent), German (native)

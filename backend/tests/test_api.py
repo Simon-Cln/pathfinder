@@ -14,6 +14,8 @@ def client():
 def test_health(client):
     body = client.get("/health").json()
     assert body["status"] == "ok" and body["internships"] > 50
+    assert body["offers"]["live"] is False and body["offers"]["count"] == body["internships"]
+    assert body["semantic_loaded"] is False
 
 
 def test_analyze_pasted_text(client, sample_cv):
@@ -85,3 +87,9 @@ def test_samples_can_be_analyzed(client):
     assert {s["id"] for s in samples} == {"data", "cyber", "software", "commercial"}
     files = {"file": ("sample-data.txt", samples[0]["text"].encode(), "text/plain")}
     assert client.post("/api/v1/analyze", files=files).json()["domain"]["domain"] == "Data"
+
+
+def test_manual_refresh_is_rate_limited(client):
+    first = client.post("/api/v1/offers/refresh")
+    assert first.status_code == 200 and first.json()["count"] > 50
+    assert client.post("/api/v1/offers/refresh").status_code == 429

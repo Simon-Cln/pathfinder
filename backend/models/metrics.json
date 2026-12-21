@@ -3,97 +3,85 @@
     "train": 142,
     "val": 32,
     "test": 32,
-    "weak_offers": 2754
+    "samples_fr": 5,
+    "samples_en": 6
   },
-  "domain_test": {
-    "lexical": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
-      "f1": {
-        "Data": 1.0,
-        "Cyber": 1.0,
-        "Software": 1.0,
-        "Other": 1.0
-      },
-      "n": 32
-    },
-    "transformer": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
-      "f1": {
-        "Data": 1.0,
-        "Cyber": 1.0,
-        "Software": 1.0,
-        "Other": 1.0
-      },
-      "n": 32
-    },
-    "ensemble": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
-      "f1": {
-        "Data": 1.0,
-        "Cyber": 1.0,
-        "Software": 1.0,
-        "Other": 1.0
-      },
-      "n": 32
-    }
+  "models": {
+    "transformer": true,
+    "embedding": "intfloat/multilingual-e5-small",
+    "reranker": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
   },
-  "samples": {
-    "commercial": {
-      "expected": "Other",
-      "predicted": "Other",
-      "confidence": 0.9746,
-      "models": {
-        "lexical": "Other",
-        "transformer": "Other"
+  "domain": {
+    "test_fr": {
+      "lexical": {
+        "accuracy": 1.0,
+        "n": 32
+      },
+      "transformer": {
+        "accuracy": 1.0,
+        "n": 32
+      },
+      "embedding": {
+        "accuracy": 1.0,
+        "n": 32
+      },
+      "ensemble": {
+        "accuracy": 1.0,
+        "n": 32
       }
     },
-    "cyber": {
-      "expected": "Cyber",
-      "predicted": "Cyber",
-      "confidence": 0.9938,
-      "models": {
-        "lexical": "Cyber",
-        "transformer": "Cyber"
+    "samples_fr": {
+      "lexical": {
+        "accuracy": 1.0,
+        "n": 5
+      },
+      "transformer": {
+        "accuracy": 1.0,
+        "n": 5
+      },
+      "embedding": {
+        "accuracy": 1.0,
+        "n": 5
+      },
+      "ensemble": {
+        "accuracy": 1.0,
+        "n": 5
       }
     },
-    "data": {
-      "expected": "Data",
-      "predicted": "Data",
-      "confidence": 0.9571,
-      "models": {
-        "lexical": "Data",
-        "transformer": "Data"
-      }
-    },
-    "other": {
-      "expected": "Other",
-      "predicted": "Other",
-      "confidence": 0.7716,
-      "models": {
-        "lexical": "Other",
-        "transformer": "Other"
-      }
-    },
-    "software": {
-      "expected": "Software",
-      "predicted": "Software",
-      "confidence": 0.9448,
-      "models": {
-        "lexical": "Software",
-        "transformer": "Software"
+    "samples_en": {
+      "lexical": {
+        "accuracy": 1.0,
+        "n": 6
+      },
+      "transformer": {
+        "accuracy": 0.3333,
+        "n": 6
+      },
+      "embedding": {
+        "accuracy": 1.0,
+        "n": 6
+      },
+      "ensemble": {
+        "accuracy": 1.0,
+        "n": 6
       }
     }
   },
-  "matching": {
-    "cvs": 48,
+  "ranking": {
     "offers": 93,
-    "offers_with_title_label": 92,
-    "domain_precision_at_5": {
-      "text_only": 0.8875,
-      "full_ranker": 0.9417
+    "cvs_fr": 48,
+    "cvs_en": 6,
+    "lexical": {
+      "domain_precision_at_5_fr": 0.9583,
+      "domain_precision_at_5_en": 0.9333
+    },
+    "lexical + embeddings": {
+      "domain_precision_at_5_fr": 0.9917,
+      "domain_precision_at_5_en": 0.9667
+    },
+    "lexical + embeddings + re-ranker": {
+      "domain_precision_at_5_fr": 0.9958,
+      "domain_precision_at_5_en": 1.0
     }
   }
 }

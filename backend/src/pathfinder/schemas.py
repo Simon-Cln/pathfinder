@@ -34,12 +34,14 @@ class Profile(BaseModel):
 
 class Breakdown(BaseModel):
     text: float
-    skills: float
+    semantic: float | None = Field(default=None, description="None when the embedding model is off")
+    skills: float | None = Field(default=None, description="None when the offer names no skill")
     domain: float
+    rerank: float | None = Field(default=None, description="Cross-encoder relevance, if it ran")
 
 
 class Match(BaseModel):
-    id: int
+    id: str
     title: str
     company: str
     location: str
@@ -48,10 +50,16 @@ class Match(BaseModel):
     required_skills: list[str]
     source: str
     experience_level: str
+    url: str = ""
+    posted_at: str = ""
     score: float = Field(ge=0, le=1, description="Overall relevance, 0 to 1")
     breakdown: Breakdown
     matched_skills: list[str]
     missing_skills: list[str]
+    skills_inferred: bool = Field(
+        default=False,
+        description="True when the offer listed no skills and they were read from its text",
+    )
     location_match: bool
 
 
@@ -80,10 +88,21 @@ class CoverLetterResponse(BaseModel):
     letter: str
 
 
+class OffersStatus(BaseModel):
+    count: int
+    live: bool = Field(description="False when the bundled demo catalogue is served")
+    updated_at: str
+    sources: dict[str, int]
+    errors: dict[str, str] = {}
+
+
 class Health(BaseModel):
     status: str
     internships: int
     transformer_loaded: bool
+    semantic_loaded: bool
+    reranker_loaded: bool
+    offers: OffersStatus
 
 
 class SampleCV(BaseModel):

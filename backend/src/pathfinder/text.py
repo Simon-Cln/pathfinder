@@ -18,6 +18,9 @@ STOPWORDS_EN = frozenset(
     """.split()
 )
 STOPWORDS = STOPWORDS_FR | STOPWORDS_EN
+# Function words that exist in one language only (``a``, ``on`` or ``en`` are in both lists).
+_FRENCH_MARKERS = STOPWORDS_FR - STOPWORDS_EN - {"me", "son", "on"}
+_ENGLISH_MARKERS = STOPWORDS_EN - STOPWORDS_FR - {"or"}
 
 # A token is alphanumeric, may carry ``+``/``#`` (c++, c#) and inner dots (node.js).
 _TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9+#]*(?:\.[a-z0-9+#]+)*")
@@ -46,3 +49,15 @@ def clean_document(text: str, max_chars: int | None = None) -> str:
     lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in text.split("\n")]
     text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
     return text[:max_chars] if max_chars else text
+
+
+def detect_language(text: str) -> str:
+    """``"fr"`` or ``"en"``, from the share of French and English function words.
+
+    Anything else (German postings, for instance) is treated as English, the language the
+    multilingual models handle best after French.
+    """
+    tokens = _TOKEN_RE.findall(fold(text[:1500]))
+    french = sum(token in _FRENCH_MARKERS for token in tokens)
+    english = sum(token in _ENGLISH_MARKERS for token in tokens)
+    return "fr" if french > english else "en"

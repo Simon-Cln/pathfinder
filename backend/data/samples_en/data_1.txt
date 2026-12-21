@@ -1,0 +1,24 @@
+Emily Carter
+London, UK - emily.carter@example.org - github.com/example-emily
+
+SUMMARY
+Final-year MSc student in Data Science looking for a six-month internship in machine learning.
+
+EDUCATION
+MSc Data Science and Artificial Intelligence - University of Example (2024-2026)
+BSc Mathematics and Statistics - University of Example (2021-2024)
+
+EXPERIENCE
+Data Science Intern - Retail analytics company (2025)
+- Built demand forecasting models with gradient boosting and evaluated them with cross-validation
+- Wrote SQL pipelines feeding weekly dashboards for the pricing team
+
+PROJECTS
+Sentiment classifier for product reviews (PyTorch, Hugging Face)
+Customer churn prediction with feature engineering and model explainability (scikit-learn, pandas)
+
+SKILLS
+Python, SQL, pandas, NumPy, scikit-learn, PyTorch, statistics, data visualisation, Git
+
+LANGUAGES
+English (native), French (intermediate)

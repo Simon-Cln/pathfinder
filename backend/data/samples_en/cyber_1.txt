@@ -1,0 +1,24 @@
+Sarah Collins
+Dublin, Ireland - sarah.collins@example.org - github.com/example-sarah
+
+SUMMARY
+Cybersecurity master's student seeking an internship in a security operations centre or a red team.
+
+EDUCATION
+MSc Cybersecurity - Technical University (2024-2026)
+BSc Computer Networks - Technical University (2021-2024)
+
+EXPERIENCE
+Security Analyst Intern - Managed security provider (2025)
+- Triaged alerts in the SIEM and wrote detection rules for suspicious logins
+- Took part in incident response and wrote post-incident reports
+
+PROJECTS
+Penetration test of a deliberately vulnerable web application (Burp Suite, Metasploit, Nmap)
+Home lab honeypot capturing brute-force attempts and malware samples for analysis
+
+SKILLS
+Network security, penetration testing, Wireshark, Linux, Python scripting, cryptography, firewalls, OWASP Top 10
+
+CERTIFICATIONS
+CompTIA Security+

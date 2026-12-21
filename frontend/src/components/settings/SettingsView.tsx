@@ -2,15 +2,18 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import { CheckIcon } from '@/components/icons';
+import type { ServiceHealth } from '@/lib/api';
+import { timeAgo } from '@/lib/format';
 import type { Profile, UserSettings } from '@/lib/types';
 
 interface SettingsViewProps {
   settings: UserSettings;
   onSave: (settings: UserSettings) => void;
   profile: Profile | null;
+  health: ServiceHealth | null | undefined;
 }
 
-export default function SettingsView({ settings, onSave, profile }: SettingsViewProps) {
+export default function SettingsView({ settings, onSave, profile, health }: SettingsViewProps) {
   const [draft, setDraft] = useState(settings);
   const [saved, setSaved] = useState(false);
 
@@ -93,6 +96,41 @@ export default function SettingsView({ settings, onSave, profile }: SettingsView
             </>
           ) : (
             <p className="body">Upload a CV from the dashboard to see which sections are present and which are missing.</p>
+          )}
+        </div>
+
+        <div className="card xl:col-span-2">
+          <h2 className="heading-3 mb-2">Offer sources</h2>
+          {!health ? (
+            <p className="body">{health === null ? 'The analysis service is offline.' : 'Checking…'}</p>
+          ) : (
+            <>
+              <p className="body mb-4">
+                {health.offers.live
+                  ? `${health.offers.count} offers fetched live, last updated ${timeAgo(health.offers.updated_at)}.`
+                  : `${health.offers.count} offers from the demo catalogue shipped with the project. They are examples, not current postings.`}
+              </p>
+              <ul className="mb-4 flex flex-wrap gap-2">
+                {Object.entries(health.offers.sources).map(([name, count]) => (
+                  <li key={name} className="pill">
+                    {name} · {count}
+                  </li>
+                ))}
+                {Object.keys(health.offers.errors).map((name) => (
+                  <li key={name} className="pill pill-danger">
+                    {name} · unreachable
+                  </li>
+                ))}
+              </ul>
+              <p className="field-hint">
+                Live sources are switched on in <code>backend/.env</code>: France Travail
+                (<code>PATHFINDER_FRANCE_TRAVAIL_CLIENT_ID</code> / <code>_CLIENT_SECRET</code>) and Adzuna
+                (<code>PATHFINDER_ADZUNA_APP_ID</code> / <code>_APP_KEY</code>) need a free key; Arbeitnow needs none
+                (<code>PATHFINDER_OFFER_SOURCES=arbeitnow</code>). Ranking uses
+                {health.semantic_loaded ? ' multilingual embeddings' : ' keywords only'}
+                {health.reranker_loaded ? ' and a re-ranking model' : ''}, all running locally.
+              </p>
+            </>
           )}
         </div>
       </div>

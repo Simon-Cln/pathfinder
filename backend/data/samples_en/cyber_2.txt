@@ -1,0 +1,20 @@
+Daniel Okafor
+Lyon, France - daniel.okafor@example.org - linkedin.com/in/example-daniel
+
+PROFILE
+Student in information security with a focus on governance, risk and compliance.
+
+EDUCATION
+Master in Information Systems Security - Engineering School (2024-2026)
+
+EXPERIENCE
+Risk and Compliance Intern - Bank (2025)
+- Mapped controls to ISO 27001 and prepared evidence for an external audit
+- Ran a vulnerability management campaign and tracked remediation with system owners
+
+PROJECTS
+Threat model of a cloud-hosted payment service and the hardening plan that followed
+Forensic analysis of a disk image after a simulated ransomware attack
+
+SKILLS
+Risk analysis, ISO 27001, vulnerability scanning, cloud security, identity and access management, incident handling, Bash

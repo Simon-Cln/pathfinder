@@ -1,0 +1,23 @@
+Rahul Mehta
+Paris, France - rahul.mehta@example.org - linkedin.com/in/example-rahul
+
+PROFILE
+Engineering student specialising in big data and analytics. I enjoy turning messy datasets into reliable reporting.
+
+EDUCATION
+Master of Engineering, Big Data and Analytics track - Engineering School (2023-2026)
+
+EXPERIENCE
+Business Intelligence Intern - Insurance group (2025)
+- Designed a data warehouse model and automated ETL jobs with Airflow
+- Delivered Power BI reports used by the claims department
+
+PROJECTS
+Streaming pipeline for sensor data (Kafka, Spark, Hadoop)
+Exploratory analysis of public transport delays and a regression model to predict them
+
+SKILLS
+SQL, Python, Spark, Airflow, Power BI, Tableau, data modelling, ETL, statistics
+
+LANGUAGES
+English (fluent), Hindi (native), French (basic)

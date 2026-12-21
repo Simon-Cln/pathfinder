@@ -22,14 +22,37 @@ class Settings(BaseSettings):
     max_cv_chars: int = 20_000
     top_k: int = 5
 
-    # Ranking weights (text relevance / skill coverage / domain agreement).
-    weight_text: float = 0.45
+    # Ranking weights. Without the semantic model its weight is added to the lexical one.
+    weight_text: float = 0.15
+    weight_semantic: float = 0.30
     weight_skills: float = 0.35
     weight_domain: float = 0.20
     location_bonus: float = 0.05
 
-    # Share of the transformer in the domain ensemble (0 disables it).
-    neural_weight: float = 0.5
+    # Semantic layer: multilingual embeddings, and a cross-encoder that re-scores the shortlist.
+    semantic: bool = True
+    embedding_model: str = "intfloat/multilingual-e5-small"
+    reranker_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+    rerank: bool = True
+    rerank_top_n: int = 20
+    weight_rerank: float = 0.3
+
+    # Votes of the three domain classifiers (0 disables one).
+    domain_weight_lexical: float = 1.0
+    # The in-house transformer was trained on French CVs only and is the weakest voter on
+    # other inputs (2/6 on the English samples), so it counts for half a vote.
+    domain_weight_transformer: float = 0.5
+    domain_weight_embedding: float = 1.0
+
+    # Live offers. "auto": every source whose credentials are set; "static": bundled catalogue
+    # only; or a comma-separated list among france_travail, adzuna, arbeitnow.
+    offer_sources: str = "auto"
+    offers_ttl_minutes: int = 360
+    france_travail_client_id: str = ""
+    france_travail_client_secret: str = ""
+    adzuna_app_id: str = ""
+    adzuna_app_key: str = ""
+    cache_dir: Path = BACKEND_ROOT / "var"
 
     @property
     def internships_path(self) -> Path:

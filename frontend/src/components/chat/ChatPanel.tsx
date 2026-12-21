@@ -6,9 +6,10 @@ import AnalysisSummary from '@/components/chat/AnalysisSummary';
 import LetterCard from '@/components/chat/LetterCard';
 import Typewriter from '@/components/chat/Typewriter';
 import UploadZone from '@/components/chat/UploadZone';
-import { AlertIcon, DocumentIcon, SparkIcon } from '@/components/icons';
+import { AlertIcon, DocumentIcon, RefreshIcon, SparkIcon } from '@/components/icons';
 import type { ChatMessage } from '@/hooks/useChat';
 import type { ServiceState } from '@/hooks/useService';
+import { timeAgo } from '@/lib/format';
 import type { Match } from '@/lib/types';
 
 interface ChatPanelProps {
@@ -74,7 +75,21 @@ export default function ChatPanel({
           ) : service.health ? (
             <p className="status-pill status-online">
               <span className="status-dot" />
-              {service.health.internships} internships indexed
+              {service.health.offers.live
+                ? `${service.health.offers.count} live offers · ${Object.keys(service.health.offers.sources).join(', ')} · updated ${timeAgo(service.health.offers.updated_at)}`
+                : `${service.health.offers.count} offers · demo catalogue (not live)`}
+              {service.health.offers.live && (
+                <button
+                  type="button"
+                  className="icon-button h-6 w-6"
+                  aria-label="Refresh the offers"
+                  title="Fetch the offers again"
+                  disabled={service.refreshing}
+                  onClick={() => void service.refresh()}
+                >
+                  <RefreshIcon className={`h-3.5 w-3.5 ${service.refreshing ? 'animate-spin' : ''}`} />
+                </button>
+              )}
             </p>
           ) : (
             <p className="status-pill status-offline">

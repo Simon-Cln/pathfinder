@@ -149,3 +149,15 @@ export const MoonIcon = (props: IconProps) => (
     <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
   </Outline>
 );
+
+export const RefreshIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <path d="M4 4v5h5M20 20v-5h-5M5.6 15a7 7 0 0011.9 2.5L20 15M4 9l2.5-2.5A7 7 0 0118.4 9" />
+  </Outline>
+);
+
+export const ExternalLinkIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+  </Outline>
+);
