@@ -1,0 +1,127 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import AnalysisProgress from '@/components/chat/AnalysisProgress';
+import AnalysisSummary from '@/components/chat/AnalysisSummary';
+import LetterCard from '@/components/chat/LetterCard';
+import Typewriter from '@/components/chat/Typewriter';
+import UploadZone from '@/components/chat/UploadZone';
+import { AlertIcon, DocumentIcon, SparkIcon } from '@/components/icons';
+import type { ChatMessage } from '@/hooks/useChat';
+import type { Match } from '@/lib/types';
+
+interface ChatPanelProps {
+  messages: ChatMessage[];
+  busy: boolean;
+  /** Best score as a percentage, or null before the first analysis. */
+  bestMatch: number | null;
+  onFile: (file: File) => void;
+  onGenerateLetter: (match: Match) => void;
+  onTyped: (id: number) => void;
+  onUploadAnother: () => void;
+}
+
+/** Messages are revealed in order: whatever follows a bot line waits until it is typed. */
+function visibleMessages(messages: ChatMessage[]): ChatMessage[] {
+  const pending = messages.findIndex((m) => m.kind === 'bot' && !m.typed);
+  return pending === -1 ? messages : messages.slice(0, pending + 1);
+}
+
+export default function ChatPanel({
+  messages,
+  busy,
+  bestMatch,
+  onFile,
+  onGenerateLetter,
+  onTyped,
+  onUploadAnother,
+}: ChatPanelProps) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const lastSeenId = useRef(-1);
+  const visible = visibleMessages(messages);
+  const newestId = visible.length ? visible[visible.length - 1].id : -1;
+
+  // Bring the first message that just appeared into view (the latest one when the panel mounts).
+  useEffect(() => {
+    const container = scroller.current;
+    if (!container || newestId <= lastSeenId.current) return;
+    const nodes = Array.from(container.querySelectorAll<HTMLElement>('[data-message-id]'));
+    const isMount = lastSeenId.current === -1;
+    const target = isMount
+      ? nodes[nodes.length - 1]
+      : nodes.find((node) => Number(node.dataset.messageId) > lastSeenId.current);
+    lastSeenId.current = newestId;
+    if (!target) return;
+    const fits = target.offsetTop + target.offsetHeight <= container.scrollTop + container.clientHeight;
+    if (!fits) {
+      container.scrollTo({ top: Math.max(0, target.offsetTop - 16), behavior: isMount ? 'auto' : 'smooth' });
+    }
+  }, [newestId]);
+
+  return (
+    <div className="chat-container">
+      <div className="chat-header">
+        <div>
+          <h2 className="font-tt-ramillas text-lg text-[--text-primary]">Chat with PathFinder</h2>
+          <p className="text-sm text-[--text-secondary]">Find your perfect internship match</p>
+        </div>
+        <div className="text-right">
+          <div className="font-tt-ramillas text-2xl text-[--accent]">{bestMatch === null ? '–' : `${bestMatch}%`}</div>
+          <div className="text-sm text-[--text-secondary]">Best Match</div>
+        </div>
+      </div>
+
+      <div ref={scroller} className="messages-container" aria-live="polite">
+        {visible.map((message) => (
+          <div key={message.id} data-message-id={message.id} className={`message ${message.kind}`}>
+            {(message.kind === 'bot' || message.kind === 'progress') && (
+              <div className="bot-avatar" aria-hidden="true">
+                <SparkIcon className="h-3.5 w-3.5" />
+              </div>
+            )}
+            {message.kind === 'bot' && (
+              <div className="message-content">
+                <Typewriter text={message.text} instant={message.typed} onDone={() => onTyped(message.id)} />
+              </div>
+            )}
+            {message.kind === 'progress' && (
+              <div className="message-content">
+                <AnalysisProgress label={message.label} />
+              </div>
+            )}
+            {message.kind === 'user' && (
+              <div className="message-content">
+                <DocumentIcon className="mr-2 inline h-4 w-4 align-text-bottom" />
+                {message.text}
+              </div>
+            )}
+            {message.kind === 'upload' && <UploadZone onFile={onFile} disabled={busy} />}
+            {message.kind === 'error' && (
+              <div className="message-content" role="alert">
+                <AlertIcon className="mr-2 inline h-4 w-4 align-text-bottom" />
+                {message.text}
+              </div>
+            )}
+            {message.kind === 'analysis' && (
+              <AnalysisSummary
+                analysis={message.analysis}
+                busy={busy}
+                onGenerateLetter={onGenerateLetter}
+                onUploadAnother={onUploadAnother}
+              />
+            )}
+            {message.kind === 'letter' && (
+              <LetterCard
+                title={message.title}
+                company={message.company}
+                letter={message.letter}
+                typed={message.typed}
+                onTyped={() => onTyped(message.id)}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

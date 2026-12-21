@@ -1,0 +1,82 @@
+import type { Analysis, Match, Profile, UserSettings } from './types';
+
+const BASE = '/api/backend';
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.txt'];
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status?: number,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}${path}`, init);
+  } catch {
+    throw new ApiError('The analysis service is unreachable. Check that the backend is running.');
+  }
+  if (!response.ok) {
+    throw new ApiError(await errorMessage(response), response.status);
+  }
+  return response.json() as Promise<T>;
+}
+
+async function errorMessage(response: Response): Promise<string> {
+  if (response.status >= 500) {
+    return 'The analysis service is unavailable. Check that the backend is running.';
+  }
+  try {
+    const body = await response.json();
+    if (typeof body.detail === 'string') return body.detail;
+    if (Array.isArray(body.detail) && body.detail[0]?.msg) return body.detail[0].msg;
+  } catch {
+    // not JSON: fall through to the generic message
+  }
+  return `The request failed (HTTP ${response.status}).`;
+}
+
+/** Client-side check, so obvious mistakes never reach the server. */
+export function validateFile(file: File): string | null {
+  const name = file.name.toLowerCase();
+  if (!ACCEPTED_EXTENSIONS.some((extension) => name.endsWith(extension))) {
+    return 'Unsupported format: upload a PDF, DOCX or TXT file.';
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return 'This file is larger than 5 MB.';
+  }
+  return null;
+}
+
+export function analyzeCv(file: File, settings: UserSettings): Promise<Analysis> {
+  const form = new FormData();
+  form.append('file', file);
+  if (settings.location.trim()) form.append('location', settings.location.trim());
+  return request<Analysis>('/api/v1/analyze', { method: 'POST', body: form });
+}
+
+export async function generateCoverLetter(
+  profile: Profile,
+  match: Match,
+  settings: UserSettings,
+): Promise<string> {
+  const { letter } = await request<{ letter: string }>('/api/v1/cover-letter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      profile,
+      title: match.title,
+      company: match.company,
+      location: match.location,
+      matched_skills: match.matched_skills,
+      missing_skills: match.missing_skills,
+      name: settings.name,
+      email: settings.email,
+    }),
+  });
+  return letter;
+}
