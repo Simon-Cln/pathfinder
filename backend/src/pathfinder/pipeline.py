@@ -43,6 +43,7 @@ class Analysis:
     message: str
     cv_text: str
     processing_ms: int
+    offers_ranked: int = 0
 
 
 def domain_weights(settings: Settings) -> dict[str, float]:
@@ -170,7 +171,8 @@ class Pipeline:
             )
             message = f"Your CV matches the {domain.domain} domain."
         elapsed = round((time.perf_counter() - started) * 1000)
-        return Analysis(domain, profile, matches, message, text, elapsed)
+        ranked = len(index) if domain.domain != "Other" else 0
+        return Analysis(domain, profile, matches, message, text, elapsed, ranked)
 
 
 __all__ = ["DOMAINS", "Analysis", "Pipeline", "build_domain_classifier", "profile_queries"]

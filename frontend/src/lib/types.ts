@@ -43,6 +43,11 @@ export interface Breakdown {
   rerank: number | null;
 }
 
+export interface Reason {
+  tone: 'positive' | 'negative' | 'neutral';
+  text: string;
+}
+
 export interface Match {
   id: string;
   title: string;
@@ -65,6 +70,8 @@ export interface Match {
   /** True when the offer listed no skills and they were read from its text. */
   skills_inferred: boolean;
   location_match: boolean;
+  /** The score put into words: what speaks for the offer and against it. */
+  reasons: Reason[];
 }
 
 export interface Analysis {
@@ -75,6 +82,8 @@ export interface Analysis {
   message: string;
   cv_text: string;
   processing_ms: number;
+  /** Offers scored for this CV (0 for a non-technical profile). */
+  offers_ranked: number;
 }
 
 export interface UserSettings {

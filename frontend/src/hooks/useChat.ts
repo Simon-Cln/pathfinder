@@ -36,6 +36,10 @@ type Action =
 const WELCOME =
   "Dear EFREI student, I am PathFinder, an assistant dedicated to helping you land your dream internship based on your skills and aspirations. Let's start by analyzing your CV to find the perfect match for you!";
 
+// A loader that flashes for a few milliseconds reads as a glitch: once shown, it stays this long.
+const MIN_PROGRESS_MS = 450;
+const pause = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
 const initialState: State = {
   messages: [
     { id: 0, kind: 'bot', text: WELCOME, typed: false },
@@ -72,7 +76,7 @@ function reducer(state: State, action: Action): State {
           state,
           [
             { kind: 'user', text: action.fileName },
-            { kind: 'progress', label: 'Analyzing your CV' },
+            { kind: 'progress', label: 'Reading your CV and ranking the offers' },
           ],
           notTransient,
         ),
@@ -152,7 +156,7 @@ export function useChat(settings: UserSettings) {
     }
     busy.current = true;
     try {
-      const analysis = await analyzeCv(file, latest.current.settings);
+      const [analysis] = await Promise.all([analyzeCv(file, latest.current.settings), pause(MIN_PROGRESS_MS)]);
       dispatch({ type: 'analysis_succeeded', analysis });
     } catch (error) {
       dispatch({ type: 'analysis_failed', message: message(error) });

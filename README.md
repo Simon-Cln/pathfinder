@@ -110,7 +110,8 @@ curl -F "file=@backend/data/samples/data.txt" -F "location=Paris" \
 
 Every score in a response is a float between 0 and 1; each match carries its `breakdown`
 (`text`, `semantic`, `skills`, `domain`, `rerank` – `null` for a signal that could not be
-computed), `matched_skills`, `missing_skills`, and the `url` of the posting when known.
+computed), `matched_skills`, `missing_skills`, `reasons` (the score put into sentences, for and against),
+and the `url` of the posting when known.
 
 ## Results
 

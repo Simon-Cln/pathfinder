@@ -66,6 +66,16 @@ export default function AnalysisSummary({ analysis, busy, onGenerateLetter, onUp
 
       </div>
 
+      <p className="trace" aria-label="What was done">
+        <span>Read {analysis.cv_text.length.toLocaleString('en')} characters</span>
+        <span>{profile.skills.length} skills found</span>
+        <span>
+          {domain.domain} profile at {percent(domain.confidence)}% ({Object.keys(domain.models).length} models voting)
+        </span>
+        {analysis.offers_ranked > 0 && <span>{analysis.offers_ranked} offers ranked</span>}
+        <span>{analysis.processing_ms} ms</span>
+      </p>
+
       {matches.length > 0 ? (
         <div className="space-y-4">
           <p className="match-section-label">

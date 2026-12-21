@@ -40,6 +40,11 @@ class Breakdown(BaseModel):
     rerank: float | None = Field(default=None, description="Cross-encoder relevance, if it ran")
 
 
+class Reason(BaseModel):
+    tone: str = Field(description="positive, negative or neutral")
+    text: str
+
+
 class Match(BaseModel):
     id: str
     title: str
@@ -61,6 +66,7 @@ class Match(BaseModel):
         description="True when the offer listed no skills and they were read from its text",
     )
     location_match: bool
+    reasons: list[Reason] = []
 
 
 class AnalyzeResponse(BaseModel):
@@ -71,6 +77,9 @@ class AnalyzeResponse(BaseModel):
     message: str
     cv_text: str
     processing_ms: int
+    offers_ranked: int = Field(
+        description="Offers scored for this CV (0 for a non-technical profile)"
+    )
 
 
 class CoverLetterRequest(BaseModel):

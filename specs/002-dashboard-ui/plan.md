@@ -59,3 +59,22 @@ box, and a visible statement of what the system is working with.
   and the sample chips; both degrade silently when the API is down.
 
 New dependency: `geist` (fonts shipped locally, no network request at runtime).
+
+## Verdict, table, trace (third pass)
+
+Taken from a review of Linear, Attio, Jobright, Simplify, Teal, Granola, Raycast, Perplexity and
+Dub, and of the Vercel and Rauno Freiberg interface guidelines.
+
+- **A score comes with its reasons** (Jobright's "Why you are a good fit", Attio's score column
+  next to a one-line explanation). Reasons are built by `matching.explain` in the API, so the
+  thresholds live beside the scoring and are tested; the frontend only renders them.
+- **Three sub-scores, not five bars.** Profile (meaning, or keywords without the models),
+  skills, domain. The five raw signals stay available under "How the score is built".
+- **Table first in *Your Matches***: five cards need scrolling to compare, five rows do not.
+- **Trace instead of animated steps.** The request is one call of about 350 ms: step-by-step
+  progress would be staged. The chat reports what happened, with real figures, once it is done.
+- **Minimum loader time** (Vercel guideline) so a fast answer does not flicker, and a typewriter
+  driven by elapsed time so a background tab catches up.
+
+Not done from the same review: command palette, text input in the chat, ticker of fresh offers,
+state in the URL (see `tasks.md`).

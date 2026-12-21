@@ -18,9 +18,17 @@
 - [x] T14 Sample CVs as one-click starters (UI-12)
 - [x] T15 Service status in the chat header (UI-13)
 - [x] T16 Score ring, stat gauges, Geist fonts; trial fonts removed (UI-14)
+- [x] T17 Verdict block: sub-score rings and reasons from the API (UI-15)
+- [x] T18 Table layout in *Your Matches* (UI-16)
+- [x] T19 Analysis trace, minimum loader time, clock-driven typewriter (UI-17)
 
 ## Backlog
 
+- [ ] B08 Command palette (⌘K): upload, samples, tabs, refresh offers, theme.
+- [ ] B09 Text input in the chat with context chips (CV loaded, city, domain) to refine a ranking.
+- [ ] B10 Strip of freshly posted offers when a live source is on.
+- [ ] B11 Tab, sort and layout in the URL so Back and sharing work.
+- [ ] B12 Hide the stat cards until the first analysis.
 - [ ] B01 Browser tests (Playwright): upload → results → letter, error paths, tab switching.
 - [ ] B02 Visual check of the layout under 600 px on real devices (only the desktop layout was
   verified in a browser during the rewrite).

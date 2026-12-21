@@ -41,6 +41,9 @@ stat cards, chat panel. The visual layer on top of it was modernised in a second
 | UI-12 | The upload zone offers the synthetic sample CVs served by `GET /api/v1/samples`, so the app can be tried without a file. |
 | UI-13 | The chat header shows whether the analysis service is reachable and how many offers it indexes. |
 | UI-14 | A match score is drawn as a ring coloured by level (strong / partial / weak); fonts are openly licensed (Geist, OFL). |
+| UI-15 | Each offer carries a verdict: sub-scores (profile, skills, domain) as small rings and the reasons for and against in plain sentences, written by the API. The numeric breakdown is one click away. |
+| UI-16 | *Your Matches* opens on a table – score, offer, location, date, main reason, actions – with a switch to the card layout. |
+| UI-17 | After an analysis the chat states what was done: characters read, skills found, domain and model agreement, offers ranked, time taken. A loader stays visible at least 450 ms once shown. |
 
 ## Non-functional requirements
 

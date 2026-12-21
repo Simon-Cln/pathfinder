@@ -83,3 +83,44 @@ def test_skills_are_read_from_the_text_when_an_offer_lists_none(pipeline):
     assert first.matched_skills == ["Python", "SQL"] and first.missing_skills == ["Tableau"]
     assert second.required_skills == [] and 0 <= second.score <= 1
     assert second.breakdown["skills"] is None  # unknown, not zero
+
+
+def test_reasons_put_the_score_into_words(pipeline):
+    from pathfinder.matching import explain
+
+    match = pipeline.index.rank(DATA_CV, pipeline.skills.extract(DATA_CV), "Data", top_k=1)[0]
+    assert match.reasons and {r["tone"] for r in match.reasons} <= {
+        "positive",
+        "negative",
+        "neutral",
+    }
+
+    partial = explain(
+        domain="Data",
+        content=0.8,
+        semantic_available=True,
+        domain_fit=0.9,
+        matched=["Python", "SQL"],
+        missing=["Tableau"],
+        rerank=0.9,
+        located=True,
+    )
+    assert [r["text"] for r in partial] == [
+        "2 of 3 skills in your CV: Python, SQL",
+        "Not in your CV: Tableau",
+        "Very close to your profile in what it describes",
+        "A Data role, like your profile",
+        "Confirmed by a second, closer reading",
+        "In your preferred location",
+    ]
+    weak = explain(
+        domain="Cyber",
+        content=0.1,
+        semantic_available=False,
+        domain_fit=0.1,
+        matched=[],
+        missing=[],
+        rerank=0.01,
+        located=False,
+    )
+    assert [r["tone"] for r in weak] == ["neutral", "negative", "negative", "negative"]

@@ -1,6 +1,6 @@
-import { BoltIcon, CheckIcon, ClockIcon, ExternalLinkIcon, PinIcon } from '@/components/icons';
+import { BoltIcon, CheckIcon, ClockIcon, CloseIcon, ExternalLinkIcon, PinIcon } from '@/components/icons';
 import { percent, scoreLevel, shortDate } from '@/lib/format';
-import type { Breakdown, Match } from '@/lib/types';
+import type { Breakdown, Match, Reason } from '@/lib/types';
 
 const SIGNALS: { key: keyof Breakdown; label: string; hint: string }[] = [
   { key: 'text', label: 'Keywords', hint: 'Words your CV shares with the offer' },
@@ -12,11 +12,23 @@ const SIGNALS: { key: keyof Breakdown; label: string; hint: string }[] = [
 
 // Full class names, so Tailwind keeps them in the generated CSS.
 const LEVEL_CLASS = { high: 'score-high', medium: 'score-medium', low: 'score-low' } as const;
+const TONE_CLASS = { positive: 'reason-positive', negative: 'reason-negative', neutral: 'reason-neutral' } as const;
 
-export function ScoreRing({ score }: { score: number }) {
+interface ScoreRingProps {
+  score: number;
+  size?: 'large' | 'small';
+  /** Accessible name; defaults to "NN% match". */
+  label?: string;
+}
+
+export function ScoreRing({ score, size = 'large', label }: ScoreRingProps) {
   const value = percent(score);
   return (
-    <div className={`score-ring ${LEVEL_CLASS[scoreLevel(score)]}`} role="img" aria-label={`${value}% match`}>
+    <div
+      className={`score-ring ${size === 'small' ? 'score-ring-small' : ''} ${LEVEL_CLASS[scoreLevel(score)]}`}
+      role="img"
+      aria-label={label ?? `${value}% match`}
+    >
       <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
         <circle className="score-ring-track" cx="20" cy="20" r="17" strokeWidth="3.5" />
         <circle
@@ -32,6 +44,32 @@ export function ScoreRing({ score }: { score: number }) {
       </svg>
       <span className="score-ring-label">{value}</span>
     </div>
+  );
+}
+
+/** The three questions a student asks about an offer; a part the pipeline could not judge is left out. */
+function subScores(breakdown: Breakdown): { label: string; value: number }[] {
+  const parts: { label: string; value: number | null }[] = [
+    { label: 'Profile', value: breakdown.semantic ?? breakdown.text },
+    { label: 'Skills', value: breakdown.skills },
+    { label: 'Domain', value: breakdown.domain },
+  ];
+  return parts.flatMap((part) => (part.value === null ? [] : [{ label: part.label, value: part.value }]));
+}
+
+export function ReasonItem({ reason }: { reason: Reason }) {
+  const tone = reason.tone in TONE_CLASS ? reason.tone : 'neutral';
+  return (
+    <li className={`reason ${TONE_CLASS[tone]}`}>
+      <span className="reason-mark" aria-hidden="true">
+        {tone === 'positive' && <CheckIcon className="h-3 w-3" />}
+        {tone === 'negative' && <CloseIcon className="h-3 w-3" />}
+      </span>
+      <span>
+        <span className="sr-only">{tone === 'positive' ? 'For: ' : tone === 'negative' ? 'Against: ' : 'Note: '}</span>
+        {reason.text}
+      </span>
+    </li>
   );
 }
 
@@ -66,6 +104,7 @@ interface MatchCardProps {
 
 export default function MatchCard({ match, onGenerateLetter, busy = false }: MatchCardProps) {
   const matched = new Set(match.matched_skills);
+  const skills = [...new Set(match.required_skills)];
   return (
     <article className="match-card">
       <header className="flex items-start justify-between gap-4">
@@ -99,13 +138,32 @@ export default function MatchCard({ match, onGenerateLetter, busy = false }: Mat
 
       {match.description && <p className="match-description">{match.description}</p>}
 
-      {match.required_skills.length > 0 && (
+      <div className="verdict">
+        <div className="verdict-scores">
+          {subScores(match.breakdown).map(({ label, value }) => (
+            <div key={label} className="verdict-score">
+              <ScoreRing score={value} size="small" label={`${label}: ${percent(value)}%`} />
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="min-w-0">
+          <p className="match-section-label">Why this match</p>
+          <ul className="space-y-1.5">
+            {match.reasons.map((reason) => (
+              <ReasonItem key={reason.text} reason={reason} />
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {skills.length > 0 && (
         <div>
           <p className="match-section-label">
-            {match.skills_inferred ? 'Skills mentioned in the offer' : 'Required skills'} · {match.matched_skills.length}/{match.matched_skills.length + match.missing_skills.length} in your CV
+            {match.skills_inferred ? 'Skills mentioned in the offer' : 'Required skills'}
           </p>
           <ul className="flex flex-wrap gap-1.5">
-            {[...new Set(match.required_skills)].map((skill) =>
+            {skills.map((skill) =>
               matched.has(skill) ? (
                 <li key={skill} className="skill skill-matched">
                   <CheckIcon className="h-3 w-3" />
@@ -121,7 +179,10 @@ export default function MatchCard({ match, onGenerateLetter, busy = false }: Mat
         </div>
       )}
 
-      <BreakdownBars breakdown={match.breakdown} />
+      <details className="score-details">
+        <summary>How the score is built</summary>
+        <BreakdownBars breakdown={match.breakdown} />
+      </details>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {match.url && (

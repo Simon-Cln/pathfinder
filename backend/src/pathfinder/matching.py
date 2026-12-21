@@ -70,6 +70,67 @@ class Match:
     missing_skills: list[str] = field(default_factory=list)
     skills_inferred: bool = False
     location_match: bool = False
+    reasons: list[dict[str, str]] = field(default_factory=list)
+
+
+def _list(items: list[str], limit: int = 3) -> str:
+    shown = ", ".join(items[:limit])
+    return f"{shown} and {len(items) - limit} more" if len(items) > limit else shown
+
+
+def explain(
+    *,
+    domain: str,
+    content: float,
+    semantic_available: bool,
+    domain_fit: float,
+    matched: list[str],
+    missing: list[str],
+    rerank: float | None,
+    located: bool,
+) -> list[dict[str, str]]:
+    """The score put into words: what speaks for this offer, and what speaks against it.
+
+    Each reason is ``{"tone": "positive" | "negative" | "neutral", "text": ...}``.
+    """
+    reasons: list[tuple[str, str]] = []
+    total = len(matched) + len(missing)
+    if total == 0:
+        reasons.append(("neutral", "The offer does not name specific skills"))
+    elif not missing:
+        reasons.append(("positive", f"Every skill it asks for is in your CV ({_list(matched)})"))
+    elif matched:
+        reasons.append(
+            ("positive", f"{len(matched)} of {total} skills in your CV: {_list(matched)}")
+        )
+        reasons.append(("negative", f"Not in your CV: {_list(missing)}"))
+    else:
+        reasons.append(("negative", f"None of its skills appear in your CV ({_list(missing)})"))
+
+    if content >= 0.5:
+        closeness = "Very close" if content >= 0.75 else "Close"
+        basis = (
+            "to your profile in what it describes"
+            if semantic_available
+            else "to your CV in vocabulary"
+        )
+        reasons.append(("positive", f"{closeness} {basis}"))
+    elif content < 0.3:
+        reasons.append(("negative", "Its description has little in common with your profile"))
+
+    if domain_fit >= 0.5:
+        reasons.append(("positive", f"A {domain} role, like your profile"))
+    elif domain_fit < 0.25:
+        reasons.append(("negative", f"Does not read as a {domain} role"))
+
+    if rerank is not None:
+        if rerank >= 0.6:
+            reasons.append(("positive", "Confirmed by a second, closer reading"))
+        elif rerank < 0.1:
+            reasons.append(("negative", "A second, closer reading found it a weak fit"))
+    if located:
+        reasons.append(("positive", "In your preferred location"))
+    return [{"tone": tone, "text": text} for tone, text in reasons]
 
 
 def _scale(values: np.ndarray) -> np.ndarray:
@@ -210,6 +271,8 @@ class InternshipIndex:
             i = int(shortlist[k])
             job = self.jobs[i]
             pairs = self._job_skills[i]
+            matched = [label for name, label in pairs if name in owned]
+            missing = [label for name, label in pairs if name not in owned]
             matches.append(
                 Match(
                     id=str(job.get("id", i)),
@@ -231,10 +294,20 @@ class InternshipIndex:
                         "domain": round(float(domain_fit[i]), 4),
                         "rerank": round(float(rerank[k]), 4) if rerank is not None else None,
                     },
-                    matched_skills=[label for name, label in pairs if name in owned],
-                    missing_skills=[label for name, label in pairs if name not in owned],
+                    matched_skills=matched,
+                    missing_skills=missing,
                     skills_inferred=self._inferred[i],
                     location_match=bool(located[i]),
+                    reasons=explain(
+                        domain=domain,
+                        content=float(semantic[i] if use_semantic else text[i]),
+                        semantic_available=use_semantic,
+                        domain_fit=float(domain_fit[i]),
+                        matched=matched,
+                        missing=missing,
+                        rerank=float(rerank[k]) if rerank is not None else None,
+                        located=bool(located[i]),
+                    ),
                 )
             )
         return matches

@@ -27,6 +27,7 @@ def test_analyze_pasted_text(client, sample_cv):
     assert all(0 <= m["score"] <= 1 for m in body["matches"])
     assert body["profile"]["skills"] and 0 <= body["profile"]["completeness"] <= 100
     assert body["file_name"] == "Pasted text"
+    assert body["offers_ranked"] == 93 and body["matches"][0]["reasons"]
 
 
 def test_analyze_uploaded_docx(client, sample_cv, make_docx):

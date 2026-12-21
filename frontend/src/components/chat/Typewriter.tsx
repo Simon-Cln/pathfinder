@@ -28,7 +28,6 @@ export default function Typewriter({ text, speed = 60, instant = false, onDone, 
   useEffect(() => {
     if (finished.current) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const step = Math.max(1, Math.round(speed / 30));
     const finish = () => {
       finished.current = true;
       setCount(text.length);
@@ -38,9 +37,11 @@ export default function Typewriter({ text, speed = 60, instant = false, onDone, 
       finish();
       return;
     }
-    let shown = 0;
+    // Progress follows the clock, not the tick count: browsers slow timers down in background
+    // tabs, and the text must have caught up when the user comes back.
+    const started = performance.now();
     const timer = window.setInterval(() => {
-      shown = Math.min(text.length, shown + step);
+      const shown = Math.min(text.length, Math.ceil(((performance.now() - started) / 1000) * speed));
       setCount(shown);
       if (shown >= text.length) {
         window.clearInterval(timer);
