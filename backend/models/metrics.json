@@ -72,15 +72,15 @@
     "cvs_fr": 48,
     "cvs_en": 6,
     "lexical": {
-      "domain_precision_at_5_fr": 0.9583,
-      "domain_precision_at_5_en": 0.9333
-    },
-    "lexical + embeddings": {
-      "domain_precision_at_5_fr": 0.9917,
+      "domain_precision_at_5_fr": 0.9875,
       "domain_precision_at_5_en": 0.9667
     },
+    "lexical + embeddings": {
+      "domain_precision_at_5_fr": 1.0,
+      "domain_precision_at_5_en": 1.0
+    },
     "lexical + embeddings + re-ranker": {
-      "domain_precision_at_5_fr": 0.9958,
+      "domain_precision_at_5_fr": 1.0,
       "domain_precision_at_5_en": 1.0
     }
   }

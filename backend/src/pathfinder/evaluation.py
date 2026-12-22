@@ -6,23 +6,34 @@
   each ranking configuration (lexical, + embeddings, + re-ranker), on French and English CVs.
 
 Results are printed and written to ``models/metrics.json``.
+
+``--judged FILE…`` measures the ranking against relevance judgements exported from the app
+instead (see ``judged.py``). ``--embedding`` and ``--reranker`` run either measurement with
+other models, to compare them; such a run never overwrites ``metrics.json``.
 """
 
+import argparse
 import json
 import re
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 
 from pathfinder.config import get_settings
 from pathfinder.datasets import DOMAINS, Example, load_labeled_cvs, stratified_split
 from pathfinder.domain import DomainClassifier
+from pathfinder.judged import evaluate_judged, load_judged
 from pathfinder.matching import InternshipIndex
 from pathfinder.offers.store import OfferStore
-from pathfinder.pipeline import build_domain_classifier, profile_queries, ranking_weights
+from pathfinder.pipeline import (
+    build_domain_classifier,
+    build_skill_extractor,
+    profile_queries,
+    ranking_weights,
+)
 from pathfinder.profile import build_profile
 from pathfinder.semantic import SemanticModels
-from pathfinder.skills import SkillExtractor
 from pathfinder.text import clean_document, fold
 from pathfinder.training.classifier import classification_report
 
@@ -87,11 +98,49 @@ def domain_precision(index: InternshipIndex, cvs: list[Example], k: int = 5) -> 
     return round(float(np.mean(hits)), 4)
 
 
-def main() -> None:
+def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="pathfinder-eval", description=__doc__.split("\n")[0])
+    parser.add_argument(
+        "--judged", nargs="+", type=Path, metavar="FILE", help="judged sets exported from the app"
+    )
+    parser.add_argument("--embedding", help="embedding model to use instead of the configured one")
+    parser.add_argument("--reranker", help="re-ranking model to use instead of the configured one")
+    parser.add_argument("--no-rerank", action="store_true", help="skip the re-ranking stage")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    arguments = parse_arguments(argv)
     settings = get_settings()
+    overrides = {
+        key: value
+        for key, value in {
+            "embedding_model": arguments.embedding,
+            "reranker_model": arguments.reranker,
+            "rerank": False if arguments.no_rerank else None,
+        }.items()
+        if value is not None
+    }
+    if overrides:
+        settings = settings.model_copy(update=overrides)
     split = stratified_split(load_labeled_cvs(settings.labeled_cvs_dir))
     semantic = SemanticModels.load(settings)
     classifier = build_domain_classifier(settings, cvs=split.train, semantic=semantic)
+
+    if arguments.judged:
+        report = evaluate_judged(
+            [load_judged(path) for path in arguments.judged],
+            classifier,
+            ranking_weights(settings),
+            semantic,
+            build_skill_extractor(settings, []),
+        )
+        report["models"] = {
+            "embedding": settings.embedding_model if semantic else None,
+            "reranker": settings.reranker_model if semantic and semantic.reranker else None,
+        }
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return
 
     samples_fr = load_folder(settings.data_dir / "samples", SAMPLE_LABELS)
     samples_en = load_folder(settings.data_dir / "samples_en")
@@ -118,7 +167,7 @@ def main() -> None:
     snapshot = OfferStore(
         [], settings.internships_path, settings.cache_dir / "unused.json", 0
     ).static_snapshot()
-    skills = SkillExtractor(s for job in snapshot.offers for s in job.get("required_skills", []))
+    skills = build_skill_extractor(settings, snapshot.offers)
     weights = ranking_weights(settings)
     configurations = {"lexical": (None, weights)}
     if semantic:
@@ -140,10 +189,14 @@ def main() -> None:
         }
     results["ranking"] = ranking
 
+    print(json.dumps(results, indent=2, ensure_ascii=False))
+    if overrides:
+        # A trial with other models is a comparison, not the project's reference numbers.
+        print("\nnot written: metrics.json holds the numbers of the configured models only")
+        return
     settings.metrics_path.write_text(
         json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    print(json.dumps(results, indent=2, ensure_ascii=False))
     print(f"\nwritten to {settings.metrics_path}")
 
 
