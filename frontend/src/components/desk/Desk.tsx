@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import Dock from '@/components/desk/Dock';
 import Mixer from '@/components/desk/Mixer';
 import Relief from '@/components/desk/Relief';
+import Tracker from '@/components/desk/Tracker';
 import Window from '@/components/desk/Window';
 import Dialog from '@/components/Dialog';
 import { AlertIcon, CloseIcon } from '@/components/icons';
@@ -15,7 +16,7 @@ import { useOfferKeys } from '@/hooks/useOfferKeys';
 import type { LetterState } from '@/hooks/useWorkspace';
 import { fold, initials, percent } from '@/lib/format';
 import type { Mix } from '@/lib/scoring';
-import type { Analysis, Match } from '@/lib/types';
+import type { Analysis, Match, Tracking } from '@/lib/types';
 
 interface DeskProps {
   /** The analysis with its offers re-scored under the current mix, best first. */
@@ -26,14 +27,22 @@ interface DeskProps {
   mix: Mix;
   defaultMix: Mix;
   error: string | null;
+  tracking: Tracking;
   onMix: (mix: Mix) => void;
   onSelect: (id: string) => void;
   onTab: (tab: DetailTab) => void;
   onWriteLetter: (match: Match) => void;
   onNewAnalysis: () => void;
+  onOpenSettings: () => void;
 }
 
-const TITLES: Record<WindowId, string> = { profile: 'Profile', offer: 'Offer', mixer: 'Mixer', ranking: 'Ranking' };
+const TITLES: Record<WindowId, string> = {
+  profile: 'Profile',
+  offer: 'Offer',
+  mixer: 'Mixer',
+  ranking: 'Shortlist',
+  tracker: 'Applications',
+};
 
 export default function Desk({
   analysis,
@@ -43,11 +52,13 @@ export default function Desk({
   mix,
   defaultMix,
   error,
+  tracking,
   onMix,
   onSelect,
   onTab,
   onWriteLetter,
   onNewAnalysis,
+  onOpenSettings,
 }: DeskProps) {
   const desk = useDesk();
   const [query, setQuery] = useState('');
@@ -94,9 +105,15 @@ export default function Desk({
   const z = (id: WindowId) => 10 + desk.order.indexOf(id);
   // Space the docked windows take on each side, so the map centres in what is left.
   const insetLeft =
-    (layout && (layout.profile.open || layout.mixer.open) ? WINDOW_WIDTH.profile + 24 : 0) +
-    (layout?.ranking.open ? WINDOW_WIDTH.ranking + 12 : 0);
+    (layout?.ranking.open ? WINDOW_WIDTH.ranking + 24 : 0) +
+    (layout && (layout.profile.open || layout.mixer.open) ? WINDOW_WIDTH.profile + 12 : 0);
+  const followed = Object.keys(tracking.applications).length;
+  const filteredOut = Object.values(analysis.excluded).reduce((sum, count) => sum + count, 0);
+  const available = useMemo(() => new Set(matches.map((match) => match.id)), [matches]);
   const insetRight = layout?.offer.open && selected ? WINDOW_WIDTH.offer + 24 : 0;
+  // The dock sits in the middle of what the side windows leave free, when that is known.
+  const dockCentre =
+    typeof window === 'undefined' ? undefined : insetLeft + (window.innerWidth - insetLeft - insetRight) / 2;
 
   const frame = (id: WindowId) => ({
     title: TITLES[id],
@@ -123,11 +140,17 @@ export default function Desk({
         />
       ) : (
         <section className="desk-empty">
-          <h2>No matching internship</h2>
+          <h2>{filteredOut > 0 ? 'No offer passes your filters' : 'No matching internship'}</h2>
           <p>{analysis.message}</p>
-          <button type="button" className="button" onClick={onNewAnalysis}>
-            Try another CV
-          </button>
+          {filteredOut > 0 ? (
+            <button type="button" className="button" onClick={onOpenSettings}>
+              Change the filters
+            </button>
+          ) : (
+            <button type="button" className="button" onClick={onNewAnalysis}>
+              Try another CV
+            </button>
+          )}
         </section>
       )}
 
@@ -152,7 +175,7 @@ export default function Desk({
               {...frame('ranking')}
               // Leaves the dock reachable under it.
               maxHeight="calc(100vh - var(--topbar) - 100px)"
-              meta={`${matches.length} offers`}>
+              meta={`${tracking.shortlisted.size} to apply · ${matches.length} ranked`}>
               <OfferList
                 matches={listed}
                 total={matches.length}
@@ -160,6 +183,8 @@ export default function Desk({
                 query={query}
                 sort={sort}
                 filterRef={filter}
+                tracking={tracking}
+                excluded={analysis.excluded}
                 onQuery={setQuery}
                 onSort={setSort}
                 onSelect={select}
@@ -175,9 +200,20 @@ export default function Desk({
                 match={selected}
                 tab={tab}
                 letter={letters[selected.id]}
+                tracking={tracking}
                 onTab={onTab}
                 onWriteLetter={onWriteLetter}
                 onBack={() => desk.setOpen('offer', false)}
+              />
+            </Window>
+          )}
+          {layout.tracker.open && (
+            <Window {...frame('tracker')} maxHeight="calc(100vh - var(--topbar) - 140px)" meta={`${followed} followed`}>
+              <Tracker
+                applications={tracking.applications}
+                available={available}
+                onStatus={tracking.onStatus}
+                onSelect={select}
               />
             </Window>
           )}
@@ -187,7 +223,10 @@ export default function Desk({
               offer: layout.offer.open,
               mixer: layout.mixer.open,
               ranking: layout.ranking.open,
+              tracker: layout.tracker.open,
             }}
+            followed={followed}
+            centre={dockCentre}
             onToggle={desk.toggle}
             onResetView={desk.reset}
           />

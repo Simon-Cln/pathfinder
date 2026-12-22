@@ -15,20 +15,23 @@ import {
 import { ReasonItem, ScoreRing, SignalBars, subScores } from '@/components/score';
 import type { LetterState } from '@/hooks/useWorkspace';
 import { percent, shortDate, slugify } from '@/lib/format';
-import type { Match } from '@/lib/types';
+import { CONTRACT_LABELS, STATUSES } from '@/lib/shortlist';
+import type { Match, Tracking } from '@/lib/types';
 
-export type DetailTab = 'match' | 'letter' | 'offer';
+export type DetailTab = 'match' | 'prepare' | 'letter' | 'offer';
 
 const TABS: { key: DetailTab; label: string; hint: string }[] = [
   { key: 'match', label: 'Match', hint: '1' },
-  { key: 'letter', label: 'Cover letter', hint: '2' },
-  { key: 'offer', label: 'Offer', hint: '3' },
+  { key: 'prepare', label: 'Prepare', hint: '2' },
+  { key: 'letter', label: 'Letter', hint: '3' },
+  { key: 'offer', label: 'Offer', hint: '4' },
 ];
 
 interface OfferDetailProps {
   match: Match;
   tab: DetailTab;
   letter: LetterState | undefined;
+  tracking: Tracking;
   onTab: (tab: DetailTab) => void;
   onWriteLetter: (match: Match) => void;
   /** Small screens: go back to the list. */
@@ -117,7 +120,111 @@ function Letter({ match, letter, onWrite }: { match: Match; letter: LetterState 
   );
 }
 
-export default function OfferDetail({ match, tab, letter, onTab, onWriteLetter, onBack }: OfferDetailProps) {
+/** What to do to this offer before applying: what to show, what backs it, what is missing. */
+function Prepare({ match, tracking, onLetter }: { match: Match; tracking: Tracking; onLetter: () => void }) {
+  const status = tracking.applications[match.id]?.status ?? null;
+  const backed = new Set(match.evidence.map((item) => item.skill));
+  const unbacked = match.matched_skills.filter((skill) => !backed.has(skill));
+  return (
+    <>
+      <section>
+        <p className="section-label">Where this application stands</p>
+        <div className="segmented" role="group" aria-label="Stage of this application">
+          {STATUSES.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={status === key}
+              className={status === key ? 'segmented-item segmented-item-active' : 'segmented-item'}
+              onClick={() => tracking.onStatus(match, status === key ? null : key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="field-hint">
+          {status ? 'Followed in the Applications window. Click the stage again to stop.' : 'Pick a stage to follow this application.'}
+        </p>
+      </section>
+
+      <section>
+        <p className="section-label">
+          Put forward <span className="numeric">{match.matched_skills.length}</span>
+        </p>
+        {match.matched_skills.length > 0 ? (
+          <>
+            <ul className="flex flex-wrap gap-1.5">
+              {match.matched_skills.map((skill) => (
+                <li key={skill} className="tag tag-have">
+                  <CheckIcon className="h-3 w-3" />
+                  {skill}
+                </li>
+              ))}
+            </ul>
+            <p className="field-hint">The offer asks for these and your CV has them: name them first, in its words.</p>
+          </>
+        ) : (
+          <p className="muted">
+            None of the skills this offer names is in your CV. The match comes from what the offer describes: say in
+            the letter why the role fits your path.
+          </p>
+        )}
+      </section>
+
+      {match.evidence.length > 0 && (
+        <section>
+          <p className="section-label">Already in your CV</p>
+          <ul className="evidence">
+            {match.evidence.map((item) => (
+              <li key={`${item.skill}-${item.text}`}>
+                <span className="tag">{item.skill}</span>
+                <q>{item.text}</q>
+              </li>
+            ))}
+          </ul>
+          <p className="field-hint">Lines quoted from your CV as you wrote them. Move them up for this application.</p>
+        </section>
+      )}
+
+      {unbacked.length > 0 && (
+        <section>
+          <p className="section-label">Listed, but not shown</p>
+          <p className="muted">
+            {unbacked.join(', ')}: your CV lists {unbacked.length === 1 ? 'it' : 'them'}, but no experience or project
+            line shows where you used {unbacked.length === 1 ? 'it' : 'them'}. If you did, add that line.
+          </p>
+        </section>
+      )}
+
+      {match.missing_skills.length > 0 && (
+        <section>
+          <p className="section-label">
+            Asked for, not in your CV <span className="numeric">{match.missing_skills.length}</span>
+          </p>
+          <ul className="flex flex-wrap gap-1.5">
+            {match.missing_skills.map((skill) => (
+              <li key={skill} className="tag tag-missing">
+                {skill}
+              </li>
+            ))}
+          </ul>
+          <p className="field-hint">
+            Do not claim them. If you have used one, add it to your CV with where; otherwise the letter says you are
+            ready to learn it.
+          </p>
+        </section>
+      )}
+
+      <button type="button" className="button self-start" onClick={onLetter}>
+        <BoltIcon className="h-4 w-4" />
+        Write the letter
+      </button>
+    </>
+  );
+}
+
+export default function OfferDetail({ match, tab, letter, tracking, onTab, onWriteLetter, onBack }: OfferDetailProps) {
+  const status = tracking.applications[match.id]?.status;
   const matched = new Set(match.matched_skills);
   const skills = [...new Set(match.required_skills)];
   const posted = shortDate(match.posted_at);
@@ -149,7 +256,11 @@ export default function OfferDetail({ match, tab, letter, onTab, onWriteLetter, 
               )}
             </p>
             <p className="detail-tags">
-              {match.location_match && <span className="tag tag-accent">Preferred city</span>}
+              {tracking.fresh.has(match.id) && <span className="tag tag-accent">New</span>}
+              {status && <span className="tag tag-accent">{STATUSES.find((s) => s.key === status)?.label}</span>}
+              {CONTRACT_LABELS[match.contract] && <span className="tag">{CONTRACT_LABELS[match.contract]}</span>}
+              {match.remote && <span className="tag">Remote</span>}
+              {match.location_match && <span className="tag">Your area</span>}
               {match.source && <span className="tag">{match.source}</span>}
               {match.experience_level && <span className="tag">{match.experience_level}</span>}
               {posted && <span className="tag">Posted {posted}</span>}
@@ -232,6 +343,17 @@ export default function OfferDetail({ match, tab, letter, onTab, onWriteLetter, 
               <SignalBars breakdown={match.breakdown} />
             </section>
           </>
+        )}
+
+        {tab === 'prepare' && (
+          <Prepare
+            match={match}
+            tracking={tracking}
+            onLetter={() => {
+              onTab('letter');
+              onWriteLetter(match);
+            }}
+          />
         )}
 
         {tab === 'letter' && <Letter match={match} letter={letter} onWrite={() => onWriteLetter(match)} />}

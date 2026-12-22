@@ -15,7 +15,7 @@ interface OfferKeys {
 }
 
 /**
- * Keyboard for a set of offers: J/K or arrows move, / filters, 1-3 switch section, L writes the
+ * Keyboard for a set of offers: J/K or arrows move, / filters, 1-4 switch section, L writes the
  * letter, O opens the posting. Never fires while typing in a field or when a dialog is open.
  */
 export function useOfferKeys({ offers, selected, onSelect, onTab, onWriteLetter, onFilter }: OfferKeys): void {
@@ -48,8 +48,10 @@ export function useOfferKeys({ offers, selected, onSelect, onTab, onWriteLetter,
         case '1':
           return onTab('match');
         case '2':
-          return onTab('letter');
+          return onTab('prepare');
         case '3':
+          return onTab('letter');
+        case '4':
           return onTab('offer');
         case 'l':
           if (selected) {

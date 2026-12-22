@@ -66,7 +66,7 @@ async def lifespan(app: FastAPI):
             await refresher
 
 
-app = FastAPI(title="PathFinder API", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="PathFinder API", version="0.4.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
@@ -162,6 +162,11 @@ def analyze(
     text: str | None = Form(default=None, description="CV pasted as plain text"),
     location: str | None = Form(default=None, max_length=120),
     top_k: int = Form(default=5, ge=1, le=100),
+    strict_location: bool = Form(default=False, description="Only offers in `location`"),
+    country: str | None = Form(default=None, max_length=40, description="ISO codes, or `any`"),
+    contracts: str | None = Form(
+        default=None, max_length=80, description="internship, apprenticeship, student_job, other"
+    ),
 ) -> AnalyzeResponse:
     settings = get_settings()
     if file is not None:
@@ -182,7 +187,14 @@ def analyze(
         raise HTTPException(400, "Send a CV file (`file`) or its text (`text`).")
 
     # CV content is personal data: only sizes are logged, and nothing is written to disk.
-    analysis = _pipeline(request).analyze(raw_text, top_k=top_k, location=location)
+    analysis = _pipeline(request).analyze(
+        raw_text,
+        top_k=top_k,
+        location=location,
+        strict_location=strict_location,
+        country=country,
+        contracts=contracts,
+    )
     logger.info(
         "analysis: %d chars, domain=%s, %d matches, %d ms",
         len(analysis.cv_text),

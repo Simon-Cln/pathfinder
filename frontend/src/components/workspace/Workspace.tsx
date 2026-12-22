@@ -8,7 +8,7 @@ import OfferList, { type SortKey } from '@/components/workspace/OfferList';
 import ProfilePanel from '@/components/workspace/ProfilePanel';
 import type { LetterState } from '@/hooks/useWorkspace';
 import { fold } from '@/lib/format';
-import type { Analysis, Match } from '@/lib/types';
+import type { Analysis, Match, Tracking } from '@/lib/types';
 
 interface WorkspaceProps {
   analysis: Analysis;
@@ -16,6 +16,7 @@ interface WorkspaceProps {
   letters: Record<string, LetterState>;
   tab: DetailTab;
   error: string | null;
+  tracking: Tracking;
   onSelect: (id: string) => void;
   onTab: (tab: DetailTab) => void;
   onWriteLetter: (match: Match) => void;
@@ -32,6 +33,7 @@ export default function Workspace({
   letters,
   tab,
   error,
+  tracking,
   onSelect,
   onTab,
   onWriteLetter,
@@ -132,6 +134,8 @@ export default function Workspace({
             query={query}
             sort={sort}
             filterRef={filter}
+            tracking={tracking}
+            excluded={analysis.excluded}
             onQuery={setQuery}
             onSort={setSort}
             onSelect={(id) => {
@@ -144,6 +148,7 @@ export default function Workspace({
               match={selected}
               tab={tab}
               letter={letters[selected.id]}
+              tracking={tracking}
               onTab={onTab}
               onWriteLetter={onWriteLetter}
               onBack={() => setDetailOpen(false)}

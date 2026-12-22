@@ -7,12 +7,10 @@ from typing import Protocol
 
 import httpx
 
+from pathfinder.offers.facts import OTHER, contract_of, country_of
+
 _TAG_RE = re.compile(r"<[^>]+>")
 _SPACE_RE = re.compile(r"[ \t\u00a0]+")
-_INTERNSHIP_RE = re.compile(
-    r"\bstages?\b|\bstagiaires?\b|\bintern(ship)?s?\b|\bpraktik\w*|\bwerkstudent\w*|\btrainee\b",
-    re.IGNORECASE,
-)
 MAX_DESCRIPTION_CHARS = 2500
 
 
@@ -26,8 +24,9 @@ def clean_html(text: str | None) -> str:
     return "\n".join(line for line in lines if line)
 
 
-def looks_like_internship(*texts: str) -> bool:
-    return any(_INTERNSHIP_RE.search(text or "") for text in texts)
+def is_student_contract(title: str, hint: str = "") -> bool:
+    """Internship, apprenticeship or student job: what a source keeps out of everything it lists."""
+    return contract_of(title, hint) != OTHER
 
 
 def iso_date(value: str | int | float | None) -> str:
@@ -55,6 +54,9 @@ def make_offer(
     duration: str = "",
     experience_level: str = "",
     required_skills: list[str] | None = None,
+    country: str = "",
+    contract: str = "",
+    contract_hint: str = "",
 ) -> dict:
     """Normalised offer record: the only shape the rest of the pipeline reads."""
     return {
@@ -69,6 +71,9 @@ def make_offer(
         "duration": duration.strip(),
         "experience_level": experience_level.strip(),
         "required_skills": list(required_skills or []),
+        # A source that knows the country says so; otherwise it is read from the location.
+        "country": country or country_of(location),
+        "contract": contract or contract_of(title, contract_hint),
     }
 
 

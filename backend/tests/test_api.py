@@ -100,3 +100,20 @@ def test_recent_offers(client):
     offers = client.get("/api/v1/offers/recent", params={"limit": 4}).json()
     assert len(offers) == 4 and all(o["title"] and o["id"] for o in offers)
     assert client.get("/api/v1/offers/recent", params={"limit": 99}).status_code == 422
+
+
+def test_analyze_takes_filters_and_reports_exclusions(client, sample_cv):
+    form = {"text": sample_cv("data"), "top_k": "100", "country": "DE"}
+    body = client.post("/api/v1/analyze", data=form).json()
+    assert body["matches"] == [] and body["excluded"] == {"country": body["offers_total"]}
+
+    form = {
+        "text": sample_cv("data"),
+        "top_k": "100",
+        "location": "Paris",
+        "strict_location": "true",
+    }
+    body = client.post("/api/v1/analyze", data=form).json()
+    assert body["matches"] and body["excluded"].get("place", 0) > 0
+    assert body["shortlist"] == {"threshold": 0.5, "size": 10}
+    assert {"country", "contract", "remote", "language", "evidence"} <= set(body["matches"][0])

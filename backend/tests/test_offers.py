@@ -4,8 +4,14 @@ import httpx
 import pytest
 
 from pathfinder.config import Settings
-from pathfinder.offers.base import clean_html, iso_date, looks_like_internship
-from pathfinder.offers.sources import AdzunaSource, ArbeitnowSource, FranceTravailSource
+from pathfinder.offers.base import clean_html, is_student_contract, iso_date
+from pathfinder.offers.facts import Filters, contract_of, country_of, in_area, language_of
+from pathfinder.offers.sources import (
+    AdzunaSource,
+    ArbeitnowSource,
+    CompanyBoardsSource,
+    FranceTravailSource,
+)
 from pathfinder.offers.store import OfferStore, configured_sources
 
 
@@ -21,8 +27,8 @@ def test_text_helpers():
     assert iso_date("2026-12-18T17:17:18Z") == "2026-12-18"
     assert iso_date(1797879643) == "2026-12-21"
     assert iso_date("not a date") == ""
-    assert looks_like_internship("Stage Data Analyst") and looks_like_internship("ML Intern (m/f)")
-    assert not looks_like_internship("Senior Backend Engineer")
+    assert is_student_contract("Stage Data Analyst") and is_student_contract("ML Intern (m/f)")
+    assert not is_student_contract("Senior Backend Engineer")
 
 
 def test_france_travail_authenticates_then_keeps_internships():
@@ -64,6 +70,8 @@ def test_france_travail_authenticates_then_keeps_internships():
         "duration": "",
         "experience_level": "Débutant accepté",
         "required_skills": [],
+        "country": "FR",
+        "contract": "internship",
     }
     assert seen[1].headers["authorization"] == "Bearer tok"
 
@@ -207,3 +215,127 @@ def test_sources_follow_the_configuration():
     keyed.offer_sources = "adzuna, arbeitnow"
     assert [s.name for s in configured_sources(keyed)] == ["Adzuna", "Arbeitnow"]
     assert configured_sources(Settings(**base, offer_sources="france_travail")) == []
+    # Career pages need no key but are opt-in, and need a list of companies.
+    listed = [s.name for s in configured_sources(Settings(**base, offer_sources="companies"))]
+    assert listed == ["Company pages"]
+
+
+@pytest.mark.parametrize(
+    ("location", "country"),
+    [
+        ("Paris, France", "FR"),
+        ("92 - Nanterre", "FR"),
+        ("Sophia Antipolis", "FR"),
+        ("Berlin", "DE"),
+        ("Köln (remote)", "DE"),
+        ("London, UK", "GB"),
+        ("Remote", ""),
+        ("", ""),
+        ("Parisian Road, Dublin", "IE"),  # "paris" inside a longer word is not Paris
+    ],
+)
+def test_country_is_read_from_the_location(location, country):
+    assert country_of(location) == country
+
+
+@pytest.mark.parametrize(
+    ("title", "hint", "contract"),
+    [
+        ("Stage Data Scientist (H/F)", "", "internship"),
+        ("Machine Learning Intern", "", "internship"),
+        ("Alternance - Développeur Python", "", "apprenticeship"),
+        ("Data Engineer", "Contrat apprentissage", "apprenticeship"),
+        ("Werkstudent IT (m/w/d)", "", "student_job"),
+        ("Senior Data Engineer", "CDI", "other"),
+        ("Internal Tools Engineer", "", "other"),  # "internal" is not "intern"
+    ],
+)
+def test_contract_is_read_from_the_title_then_the_source(title, hint, contract):
+    assert contract_of(title, hint) == contract
+
+
+def test_language_and_area():
+    assert language_of("Nous recherchons un stagiaire pour notre équipe data") == "fr"
+    assert language_of("We are looking for an intern to join our data team") == "en"
+    assert language_of("Wir suchen einen Werkstudenten für unser Team und die Entwicklung") == "de"
+    assert in_area("92 - Nanterre", "Paris") and in_area("Levallois-Perret", "Île-de-France")
+    assert in_area("Lyon 3e", "lyon") and not in_area("Lyon", "Paris")
+
+
+def test_filters_name_the_first_constraint_an_offer_fails():
+    filters = Filters(
+        countries=frozenset({"FR"}),
+        contracts=frozenset({"internship", "apprenticeship"}),
+        languages=frozenset({"fr", "en"}),
+        max_age_days=45,
+    )
+    facts = {"country": "FR", "contract": "internship", "remote": False, "language": "fr"}
+    assert filters.rejects(facts, "Paris", "") == ""  # an undated offer is not too old
+    assert filters.rejects(facts | {"contract": "other"}, "Paris", "") == "contract"
+    assert filters.rejects(facts | {"country": "DE"}, "Berlin", "") == "country"
+    assert filters.rejects(facts | {"country": ""}, "Remote", "") == "country"
+    assert filters.rejects(facts | {"language": "de"}, "Paris", "") == "language"
+    assert filters.rejects(facts, "Paris", "2020-01-01") == "age"
+    assert Filters().rejects(facts | {"country": "DE", "contract": "other"}, "Berlin", "") == ""
+
+
+def test_company_pages_are_read_from_three_recruiting_tools():
+    def handler(request: httpx.Request) -> httpx.Response:
+        host, path = request.url.host, request.url.path
+        if host == "boards-api.greenhouse.io" and path.endswith("/acme/jobs"):
+            jobs = [
+                {
+                    "id": 1,
+                    "title": "Data Science Intern",
+                    "location": {"name": "Paris, France"},
+                    "content": "&lt;p&gt;Build models&lt;/p&gt;",
+                    "absolute_url": "https://example.org/gh/1",
+                    "updated_at": "2026-12-10T09:00:00-05:00",
+                },
+                {"id": 2, "title": "Staff Engineer", "location": {"name": "Paris"}},
+            ]
+            return httpx.Response(200, json={"jobs": jobs})
+        if host == "api.lever.co" and path.endswith("/globex"):
+            postings = [
+                {
+                    "id": "abc",
+                    "text": "Backend Engineer",
+                    "categories": {"location": "Lyon", "commitment": "Alternance"},
+                    "descriptionPlain": "APIs en Python",
+                    "hostedUrl": "https://example.org/lever/abc",
+                    "createdAt": 1797879643000,
+                }
+            ]
+            return httpx.Response(200, json=postings)
+        if host == "api.ashbyhq.com" and path.endswith("/initech"):
+            jobs = [
+                {
+                    "id": "x1",
+                    "title": "Security Engineer Intern",
+                    "location": "New York",
+                    "employmentType": "Intern",
+                    "descriptionPlain": "Detection engineering",
+                    "jobUrl": "https://example.org/ashby/x1",
+                    "publishedAt": "2026-12-15T10:00:00.000Z",
+                }
+            ]
+            return httpx.Response(200, json={"jobs": jobs})
+        return httpx.Response(404)
+
+    companies = [
+        {"name": "Acme", "ats": "greenhouse", "token": "acme"},
+        {"name": "Globex", "ats": "lever", "token": "globex"},
+        {"name": "Initech", "ats": "ashby", "token": "initech"},
+        {"name": "Gone", "ats": "lever", "token": "gone"},  # 404: skipped, not fatal
+    ]
+    offers = CompanyBoardsSource(companies).fetch(client_for(handler))
+    assert [(o["company"], o["title"], o["country"], o["contract"]) for o in offers] == [
+        ("Acme", "Data Science Intern", "FR", "internship"),
+        ("Globex", "Backend Engineer", "FR", "apprenticeship"),
+        ("Initech", "Security Engineer Intern", "US", "internship"),
+    ]
+    assert offers[0]["description"] == "Build models" and offers[0]["posted_at"] == "2026-12-10"
+    assert offers[1]["posted_at"] == "2026-12-21"
+
+    with pytest.raises(ValueError):
+        CompanyBoardsSource([companies[3]]).fetch(client_for(handler))

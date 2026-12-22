@@ -7,6 +7,8 @@ DATA_CV = (
     "Projet de data science : modèles de prévision et analyse de données avec pandas."
 )
 
+from pathfinder.offers.facts import Filters, in_area  # noqa: E402
+
 
 def test_ranking_shape_and_bounds(pipeline):
     skills = pipeline.skills.extract(DATA_CV)
@@ -48,7 +50,8 @@ def test_location_preference_gives_a_bonus(pipeline):
     baseline = {m.id: m for m in pipeline.index.rank(DATA_CV, skills, "Data", top_k=100)}
     boosted = pipeline.index.rank(DATA_CV, skills, "Data", top_k=100, location="paris")
     flagged = [m for m in boosted if m.location_match]
-    assert flagged and all("paris" in m.location.lower() for m in flagged)
+    # "Paris" means the region: an office in Nanterre counts.
+    assert flagged and all(in_area(m.location, "paris") for m in flagged)
     assert all(m.score >= baseline[m.id].score for m in boosted)
     assert any(m.score > baseline[m.id].score for m in flagged)
 
@@ -163,3 +166,42 @@ def test_offers_and_candidate_share_a_map(pipeline, sample_cv):
     assert all(-1.26 <= m.x <= 1.26 and -1.26 <= m.y <= 1.26 for m in analysis.matches)
     assert len({(round(m.x, 1), round(m.y, 1)) for m in analysis.matches}) > 8  # spread out
     assert -1.26 <= analysis.origin["x"] <= 1.26 and -1.26 <= analysis.origin["y"] <= 1.26
+
+
+def test_hard_filters_keep_an_offer_out_whatever_its_score(pipeline):
+    skills = pipeline.skills.extract(DATA_CV)
+    everything = pipeline.index.rank(DATA_CV, skills, "Data", top_k=100)
+    assert pipeline.index.last_excluded == {}
+
+    abroad = Filters(countries=frozenset({"DE"}))
+    assert pipeline.index.rank(DATA_CV, skills, "Data", top_k=100, filters=abroad) == []
+    assert pipeline.index.last_excluded == {"country": len(pipeline.index)}
+
+    paris = Filters(countries=frozenset({"FR"}), place="Paris", strict_place=True)
+    near = pipeline.index.rank(DATA_CV, skills, "Data", top_k=100, location="Paris", filters=paris)
+    assert near and len(near) < len(everything)
+    assert all(in_area(m.location, "Paris") for m in near)
+    assert pipeline.index.last_excluded["place"] == len(pipeline.index) - len(near)
+    # Filtering removes offers; it does not re-order the ones that stay.
+    kept = {m.id for m in near}
+    boosted = pipeline.index.rank(DATA_CV, skills, "Data", top_k=100, location="Paris")
+    assert [m.id for m in boosted if m.id in kept] == [m.id for m in near]
+
+
+def test_analysis_reports_what_was_left_out_and_quotes_the_cv(pipeline, sample_cv):
+    analysis = pipeline.analyze(sample_cv("data"), top_k=100, contracts="apprenticeship")
+    # The bundled catalogue holds internships only.
+    assert analysis.matches == []
+    assert analysis.excluded == {"contract": analysis.offers_total}
+    assert analysis.offers_ranked == 0
+
+    analysis = pipeline.analyze(sample_cv("data"), top_k=100)
+    assert analysis.offers_ranked == analysis.offers_total - sum(analysis.excluded.values())
+    assert analysis.shortlist == {"threshold": 0.5, "size": 10}
+    assert all(m.country == "FR" and m.contract == "internship" for m in analysis.matches)
+    cv = sample_cv("data")
+    quoted = [e for m in analysis.matches for e in m.evidence]
+    assert quoted, "at least one offer is backed by a line of the CV"
+    assert all(e["text"] in cv for e in quoted)  # quoted as written, never rephrased
+    for match in analysis.matches:
+        assert {e["skill"] for e in match.evidence} <= set(match.matched_skills)

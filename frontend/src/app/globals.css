@@ -375,7 +375,7 @@
   }
 
   .segmented-item {
-    @apply px-2.5 py-1 text-[0.8125rem];
+    @apply whitespace-nowrap px-2.5 py-1 text-[0.8125rem];
     color: var(--text-secondary);
   }
 
@@ -870,9 +870,41 @@
     @apply flex items-center justify-between gap-3;
   }
 
+  .list-tools .muted {
+    @apply whitespace-nowrap;
+  }
+
   .list-empty {
     @apply p-6 text-center text-[0.875rem];
     color: var(--text-tertiary);
+  }
+
+  .list-group {
+    @apply flex items-center justify-between px-4 pb-1.5 pt-4 text-[0.8125rem] font-medium;
+    color: var(--text-secondary);
+  }
+
+  .list-group .numeric {
+    @apply font-normal;
+    color: var(--text-tertiary);
+  }
+
+  .list-group-empty {
+    @apply block pb-4 font-normal leading-snug;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .list-foot {
+    @apply px-4 py-3 text-[0.8125rem] leading-snug;
+    color: var(--text-tertiary);
+    border-top: 1px solid var(--border);
+  }
+
+  .new-mark {
+    @apply mr-1.5 inline-block px-1 align-[0.1em] text-[0.6875rem] font-medium;
+    background: var(--signal);
+    color: var(--ink);
+    border-radius: 2px;
   }
 
   .offer-row {
@@ -1057,6 +1089,70 @@
   .signal dd .numeric {
     @apply w-6 text-right;
     color: var(--text-secondary);
+  }
+
+  .evidence {
+    @apply space-y-2.5;
+  }
+
+  .evidence li {
+    @apply flex items-start gap-2.5 text-[0.9375rem] leading-snug;
+  }
+
+  .evidence .tag {
+    @apply shrink-0;
+  }
+
+  .evidence q {
+    color: var(--text-secondary);
+  }
+
+  .checkbox {
+    @apply flex items-center gap-2 text-[0.9375rem];
+  }
+
+  .checkbox input {
+    @apply h-4 w-4;
+    accent-color: var(--text-primary);
+  }
+
+  .checkbox:has(input:disabled) {
+    color: var(--text-tertiary);
+  }
+
+  /* -- applications */
+  .tracker {
+    @apply flex flex-col gap-5 p-4;
+  }
+
+  .tracker-empty {
+    @apply gap-2;
+  }
+
+  .tracker-row {
+    @apply flex items-center gap-1.5 py-2;
+    border-top: 1px solid var(--border);
+  }
+
+  .tracker-title {
+    @apply block w-full truncate text-left text-[0.9375rem] font-medium;
+  }
+
+  button.tracker-title:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .tracker-meta {
+    @apply block truncate text-[0.8125rem];
+    color: var(--text-tertiary);
+  }
+
+  .tracker-status {
+    @apply shrink-0 px-1.5 py-1 text-[0.8125rem];
+    color: var(--text-primary);
+    background: var(--surface-2);
+    border-radius: 3px;
   }
 
   .offer-text {
@@ -1376,6 +1472,13 @@
     content: '';
     @apply absolute inset-x-3 bottom-0.5 h-px;
     background: var(--signal);
+  }
+
+  .dock-count {
+    @apply px-1.5 text-[0.75rem];
+    background: var(--signal);
+    color: var(--ink);
+    border-radius: 2px;
   }
 
   .dock-separator {

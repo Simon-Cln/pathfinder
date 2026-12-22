@@ -27,9 +27,17 @@ from sklearn.metrics.pairwise import linear_kernel
 
 from pathfinder.datasets import DOMAINS
 from pathfinder.domain import DomainClassifier
+from pathfinder.offers.facts import (
+    Filters,
+    contract_of,
+    country_of,
+    in_area,
+    is_remote,
+    language_of,
+)
 from pathfinder.semantic import SemanticModels
 from pathfinder.skills import SkillExtractor
-from pathfinder.text import detect_language, fold, tokenize
+from pathfinder.text import detect_language, tokenize
 
 MAX_INFERRED_SKILLS = 12
 # Fewer skills than this read from an offer's text say too little to score coverage on.
@@ -78,6 +86,11 @@ class Match:
     x: float = 0.0
     y: float = 0.0
     offer_domain: str = ""
+    country: str = ""
+    contract: str = ""
+    remote: bool = False
+    language: str = ""
+    evidence: list[dict] = field(default_factory=list)
 
 
 def _list(items: list[str], limit: int = 3) -> str:
@@ -188,6 +201,17 @@ class InternshipIndex:
 
         self._heads = [self._head(job) for job in self.jobs]
         self._languages = [detect_language(head) for head in self._heads]
+        # Old cached offers carry no country or contract: they are read again here.
+        self._facts = [
+            {
+                "country": job.get("country") or country_of(job.get("location", "")),
+                "contract": job.get("contract") or contract_of(job.get("title", "")),
+                "remote": is_remote(job.get("location", ""), job.get("title", "")),
+                "language": language_of(head),
+            }
+            for job, head in zip(self.jobs, self._heads, strict=True)
+        ]
+        self.last_excluded: dict[str, int] = {}
         self._embeddings = semantic.embed_passages(self._heads) if semantic and documents else None
         self._job_domains = (
             domains.predict_proba(self._heads, self._embeddings)
@@ -255,6 +279,7 @@ class InternshipIndex:
         location: str | None = None,
         query_vector: np.ndarray | None = None,
         queries: dict[str, str] | None = None,
+        filters: Filters | None = None,
     ) -> list[Match]:
         """``queries``: profile summary per language (``fr``, ``en``); ``query_vector``: its embedding."""
         if not self.jobs:
@@ -289,16 +314,26 @@ class InternshipIndex:
             content + w.skills * np.where(has_skills, coverage, assumed) + w.domain * domain_fit
         ) / (w_text + w_semantic + w.skills + w.domain)
 
-        wanted_location = fold(location).strip() if location else ""
-        located = np.array(
-            [
-                bool(wanted_location) and wanted_location in fold(job.get("location", ""))
-                for job in self.jobs
-            ]
-        )
+        located = np.array([in_area(job.get("location", ""), location or "") for job in self.jobs])
         base = np.minimum(1.0, base + w.location_bonus * located)
 
-        shortlist = np.argsort(-base, kind="stable")[: max(top_k, w.rerank_top_n)]
+        # Hard filters: an offer that fails one is never ranked, however well it scores.
+        excluded: dict[str, int] = {}
+        eligible = np.ones(len(self.jobs), dtype=bool)
+        if filters is not None:
+            for i, job in enumerate(self.jobs):
+                reason = filters.rejects(
+                    self._facts[i], job.get("location", ""), job.get("posted_at", "")
+                )
+                if reason:
+                    eligible[i] = False
+                    excluded[reason] = excluded.get(reason, 0) + 1
+        self.last_excluded = excluded
+        if not eligible.any():
+            return []
+
+        ranked = np.argsort(-np.where(eligible, base, -1.0), kind="stable")
+        shortlist = ranked[: min(int(eligible.sum()), max(top_k, w.rerank_top_n))]
         rerank = None
         final = base.copy()
         self.last_assumed_coverage = assumed
@@ -356,6 +391,7 @@ class InternshipIndex:
                     x=round(float(self._plane[i, 0]), 4),
                     y=round(float(self._plane[i, 1]), 4),
                     offer_domain=DOMAINS[int(np.argmax(self._job_domains[i]))],
+                    **self._facts[i],
                     reasons=explain(
                         domain=domain,
                         content=float(semantic[i] if use_semantic else text[i]),

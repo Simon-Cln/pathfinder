@@ -16,6 +16,7 @@ from pathfinder.datasets import (
 )
 from pathfinder.domain import DomainClassifier, DomainPrediction
 from pathfinder.matching import InternshipIndex, Match, Weights
+from pathfinder.offers.facts import Filters, parse_set
 from pathfinder.offers.store import OfferSnapshot, OfferStore, configured_sources
 from pathfinder.profile import Profile, build_profile
 from pathfinder.semantic import SemanticModels
@@ -46,6 +47,9 @@ class Analysis:
     offers_ranked: int = 0
     weights: dict | None = None
     origin: dict | None = None
+    offers_total: int = 0
+    excluded: dict | None = None
+    shortlist: dict | None = None
 
 
 def domain_weights(settings: Settings) -> dict[str, float]:
@@ -146,8 +150,55 @@ class Pipeline:
                 logger.info("offers reloaded: %d (%s)", len(snapshot.offers), snapshot.sources)
             return self.snapshot
 
+    def filters(
+        self,
+        location: str | None = None,
+        strict_location: bool = False,
+        country: str | None = None,
+        contracts: str | None = None,
+    ) -> Filters:
+        """The server's default constraints, with what a request overrides."""
+        s = self.settings
+        return Filters(
+            countries=frozenset(c.upper() for c in parse_set(country or s.filter_countries)),
+            contracts=frozenset(c.lower() for c in parse_set(contracts or s.filter_contracts)),
+            languages=frozenset(c.lower() for c in parse_set(s.filter_languages)),
+            max_age_days=s.max_offer_age_days,
+            place=location or "",
+            strict_place=strict_location,
+        )
+
+    @staticmethod
+    def _evidence(profile: Profile, extractor: SkillExtractor, matches: list[Match]) -> None:
+        """For each offer, the lines of the CV that show a skill the offer asks for.
+
+        Only lines the candidate wrote are quoted: nothing is rephrased, nothing is added.
+        """
+        lines = [
+            text
+            for entry in [*profile.experiences, *profile.projects]
+            for text in [entry.title, *entry.details]
+            if text and text.strip()
+        ]
+        shown = [(line, set(extractor.extract(line))) for line in lines]
+        for match in matches:
+            used: set[str] = set()
+            for label in match.matched_skills:
+                name = extractor.canonical(label)
+                line = next((t for t, found in shown if name in found and t not in used), None)
+                if line:
+                    used.add(line)
+                    match.evidence.append({"skill": label, "text": line})
+
     def analyze(
-        self, raw_text: str, top_k: int | None = None, location: str | None = None
+        self,
+        raw_text: str,
+        top_k: int | None = None,
+        location: str | None = None,
+        *,
+        strict_location: bool = False,
+        country: str | None = None,
+        contracts: str | None = None,
     ) -> Analysis:
         started = time.perf_counter()
         skills_extractor, index = self.skills, self.index
@@ -170,7 +221,9 @@ class Pipeline:
                 location,
                 query_vector=vector,
                 queries=queries,
+                filters=self.filters(location, strict_location, country, contracts),
             )
+            self._evidence(profile, skills_extractor, matches)
             message = f"Your CV matches the {domain.domain} domain."
         elapsed = round((time.perf_counter() - started) * 1000)
         ranked = len(index) if domain.domain != "Other" else 0
@@ -185,8 +238,24 @@ class Pipeline:
             "assumed_coverage": getattr(index, "last_assumed_coverage", 0.25),
         }
         x, y = getattr(index, "last_origin", (0.0, 0.0)) if matches else (0.0, 0.0)
+        technical = domain.domain != "Other"
+        excluded = dict(getattr(index, "last_excluded", {})) if technical else {}
         return Analysis(
-            domain, profile, matches, message, text, elapsed, ranked, weights, {"x": x, "y": y}
+            domain,
+            profile,
+            matches,
+            message,
+            text,
+            elapsed,
+            ranked - sum(excluded.values()),
+            weights,
+            {"x": x, "y": y},
+            offers_total=len(index),
+            excluded=excluded,
+            shortlist={
+                "threshold": self.settings.shortlist_threshold,
+                "size": self.settings.shortlist_size,
+            },
         )
 
 

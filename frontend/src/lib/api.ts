@@ -58,7 +58,14 @@ export function analyzeCv(file: File, settings: UserSettings): Promise<Analysis>
   const form = new FormData();
   form.append('file', file);
   form.append('top_k', String(RANKED_OFFERS));
-  if (settings.location.trim()) form.append('location', settings.location.trim());
+  if (settings.location.trim()) {
+    form.append('location', settings.location.trim());
+    form.append('strict_location', String(settings.strictLocation));
+  }
+  form.append('country', settings.country);
+  // With neither box ticked there would be nothing to show: both are then asked for.
+  const contracts = [settings.internships && 'internship', settings.apprenticeships && 'apprenticeship'].filter(Boolean);
+  form.append('contracts', (contracts.length ? contracts : ['internship', 'apprenticeship']).join(','));
   return request<Analysis>('/api/v1/analyze', { method: 'POST', body: form });
 }
 

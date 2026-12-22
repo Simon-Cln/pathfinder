@@ -19,12 +19,16 @@ import { toggleTheme } from '@/components/ThemeToggle';
 import TopBar from '@/components/TopBar';
 import type { DetailTab } from '@/components/workspace/OfferDetail';
 import Workspace from '@/components/workspace/Workspace';
+import { useApplications } from '@/hooks/useApplications';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useSeenOffers } from '@/hooks/useSeenOffers';
 import { useService } from '@/hooks/useService';
 import { useSettings } from '@/hooks/useSettings';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { ACCEPTED_EXTENSIONS } from '@/lib/api';
 import { defaultMix, type Mix, rescore } from '@/lib/scoring';
+import { describeExcluded, shortlisted } from '@/lib/shortlist';
+import type { Tracking } from '@/lib/types';
 
 export default function Page() {
   const [settings, saveSettings] = useSettings();
@@ -44,12 +48,29 @@ export default function Page() {
   const baseMix = useMemo(() => (rawAnalysis ? defaultMix(rawAnalysis.weights) : null), [rawAnalysis]);
   const mix = mixState && mixState.analysis === rawAnalysis ? mixState.mix : baseMix;
   // Every screen reads the offers re-scored under the current mix, best first.
-  const analysis = useMemo(
-    () =>
-      rawAnalysis && mix
-        ? { ...rawAnalysis, matches: rescore(rawAnalysis.matches, mix, rawAnalysis.weights) }
-        : rawAnalysis,
-    [rawAnalysis, mix],
+  const analysis = useMemo(() => {
+    if (!rawAnalysis || !mix) return rawAnalysis;
+    const left = describeExcluded(rawAnalysis.excluded);
+    return {
+      ...rawAnalysis,
+      matches: rescore(rawAnalysis.matches, mix, rawAnalysis.weights),
+      // Nothing to show because of the filters, not because of the CV: say which ones.
+      message:
+        rawAnalysis.matches.length === 0 && left
+          ? `Of the ${rawAnalysis.offers_total} offers available, ${left}. Widen what you are looking for in Settings, or switch on a source that covers it.`
+          : rawAnalysis.message,
+    };
+  }, [rawAnalysis, mix]);
+  const fresh = useSeenOffers(rawAnalysis);
+  const { applications, setStatus } = useApplications();
+  const tracking = useMemo<Tracking>(
+    () => ({
+      shortlisted: analysis ? shortlisted(analysis.matches, analysis.shortlist) : new Set<string>(),
+      fresh,
+      applications,
+      onStatus: setStatus,
+    }),
+    [analysis, fresh, applications, setStatus],
   );
   const selected = analysis?.matches.find((match) => match.id === selectedId) ?? null;
   const inWorkspace = Boolean(analysis && phase === 'workspace');
@@ -135,7 +156,7 @@ export default function Page() {
       {
         id: 'settings',
         group: 'App',
-        label: 'Settings: name, email, preferred city',
+        label: 'Settings: what you are looking for, name, email',
         icon: <SettingsIcon className="h-4 w-4" />,
         run: () => setSettingsOpen(true),
       },
@@ -185,6 +206,8 @@ export default function Page() {
             mix={mix}
             defaultMix={baseMix}
             error={workspace.error}
+            tracking={tracking}
+            onOpenSettings={() => setSettingsOpen(true)}
             onMix={(next) => setMixState({ analysis: rawAnalysis, mix: next })}
             onSelect={(id) => {
               select(id);
@@ -201,6 +224,7 @@ export default function Page() {
             letters={workspace.letters}
             tab={tab}
             error={workspace.error}
+            tracking={tracking}
             onSelect={(id) => {
               select(id);
               setTab('match');

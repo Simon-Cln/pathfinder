@@ -45,6 +45,11 @@ class Reason(BaseModel):
     text: str
 
 
+class Evidence(BaseModel):
+    skill: str
+    text: str
+
+
 class Match(BaseModel):
     id: str
     title: str
@@ -77,6 +82,15 @@ class Match(BaseModel):
     )
     y: float = 0.0
     offer_domain: str = ""
+    country: str = Field(default="", description="ISO code, empty when the location does not say")
+    contract: str = Field(
+        default="", description="internship, apprenticeship, student_job or other"
+    )
+    remote: bool = False
+    language: str = Field(default="", description="Language the offer is written in: fr, en, de")
+    evidence: list[Evidence] = Field(
+        default=[], description="Lines of the CV that show a skill the offer asks for"
+    )
 
 
 class RankingWeights(BaseModel):
@@ -98,6 +112,13 @@ class Point(BaseModel):
     y: float
 
 
+class Shortlist(BaseModel):
+    """Which offers are worth applying to: at least ``threshold``, at most ``size`` of them."""
+
+    threshold: float
+    size: int
+
+
 class AnalyzeResponse(BaseModel):
     file_name: str
     domain: DomainPrediction
@@ -107,10 +128,17 @@ class AnalyzeResponse(BaseModel):
     cv_text: str
     processing_ms: int
     offers_ranked: int = Field(
-        description="Offers scored for this CV (0 for a non-technical profile)"
+        description="Offers that passed the filters and were scored (0 for a non-technical profile)"
     )
     weights: RankingWeights
     origin: Point = Field(description="Where the candidate stands on the map of offers")
+    offers_total: int = Field(default=0, description="Offers in the catalogue, before filtering")
+    excluded: dict[str, int] = Field(
+        default={},
+        description="Offers left out, by the first constraint they fail: contract, country, "
+        "place, language, age",
+    )
+    shortlist: Shortlist
 
 
 class CoverLetterRequest(BaseModel):

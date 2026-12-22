@@ -1,0 +1,12 @@
+[
+  {"name": "Datadog", "ats": "greenhouse", "token": "datadog"},
+  {"name": "Dataiku", "ats": "greenhouse", "token": "dataiku"},
+  {"name": "Algolia", "ats": "greenhouse", "token": "algolia"},
+  {"name": "Criteo", "ats": "greenhouse", "token": "criteo"},
+  {"name": "Mistral AI", "ats": "lever", "token": "mistral"},
+  {"name": "Qonto", "ats": "lever", "token": "qonto"},
+  {"name": "PayFit", "ats": "lever", "token": "payfit"},
+  {"name": "Ledger", "ats": "lever", "token": "ledger"},
+  {"name": "Dust", "ats": "ashby", "token": "dust"},
+  {"name": "PhotoRoom", "ats": "ashby", "token": "photoroom"}
+]

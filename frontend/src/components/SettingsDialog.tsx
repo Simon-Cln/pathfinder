@@ -19,10 +19,10 @@ export default function SettingsDialog({ settings, health, onSave, onClose }: Se
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSave({ name: draft.name.trim(), email: draft.email.trim(), location: draft.location.trim() });
+    onSave({ ...draft, name: draft.name.trim(), email: draft.email.trim(), location: draft.location.trim() });
     onClose();
   };
-  const field = (key: keyof UserSettings) => ({
+  const field = (key: 'name' | 'email' | 'location') => ({
     value: draft[key],
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => setDraft({ ...draft, [key]: event.target.value }),
   });
@@ -52,12 +52,58 @@ export default function SettingsDialog({ settings, health, onSave, onClose }: Se
             <input id="settings-email" type="email" className="input" autoComplete="email" {...field('email')} />
             <p className="field-hint">Added to the header of your cover letters.</p>
           </div>
+
+          <p className="section-label pt-3">What you are looking for</p>
+          <fieldset>
+            <legend className="field-label">Contract</legend>
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <label className="checkbox">
+                <input type="checkbox" checked={draft.internships} onChange={(event) => setDraft({ ...draft, internships: event.target.checked })} />
+                Internships
+              </label>
+              <label className="checkbox">
+                <input type="checkbox" checked={draft.apprenticeships} onChange={(event) => setDraft({ ...draft, apprenticeships: event.target.checked })} />
+                Apprenticeships (alternance)
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="field-label">Country</legend>
+            <div className="segmented" role="group">
+              {[
+                { value: 'FR', label: 'France only' },
+                { value: 'any', label: 'Anywhere' },
+              ].map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={draft.country === value}
+                  className={draft.country === value ? 'segmented-item segmented-item-active' : 'segmented-item'}
+                  onClick={() => setDraft({ ...draft, country: value })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <div>
             <label className="field-label" htmlFor="settings-location">
-              Preferred city
+              City or area
             </label>
             <input id="settings-location" type="text" className="input" placeholder="e.g. Paris" {...field('location')} />
-            <p className="field-hint">Offers there get a small boost at your next analysis. Stored in this browser only.</p>
+            <label className="checkbox mt-2">
+              <input
+                type="checkbox"
+                checked={draft.strictLocation}
+                disabled={!draft.location.trim()}
+                onChange={(event) => setDraft({ ...draft, strictLocation: event.target.checked })}
+              />
+              Only offers there
+            </label>
+            <p className="field-hint">
+              “Paris” covers the whole of Île-de-France. Unticked, offers there only get a small boost. These apply at
+              your next analysis and are stored in this browser only.
+            </p>
           </div>
         </form>
 
@@ -83,8 +129,8 @@ export default function SettingsDialog({ settings, health, onSave, onClose }: Se
                 {health.offers.live
                   ? `Fetched live, last updated ${timeAgo(health.offers.updated_at)}.`
                   : 'Demo catalogue shipped with the project: examples, not current postings.'}{' '}
-                Live sources are switched on in <code>backend/.env</code>: France Travail and Adzuna need a free key,
-                Arbeitnow needs none. Ranking runs locally on{' '}
+                Live sources are switched on in <code>backend/.env</code>: France Travail and Adzuna need a free key;
+                company career pages and Arbeitnow need none. Ranking runs locally on{' '}
                 {health.semantic_loaded ? 'multilingual embeddings' : 'keywords only'}
                 {health.reranker_loaded ? ' and a re-ranking model' : ''}.
               </p>

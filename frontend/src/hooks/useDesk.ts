@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-export type WindowId = 'profile' | 'offer' | 'mixer' | 'ranking';
+export type WindowId = 'profile' | 'offer' | 'mixer' | 'ranking' | 'tracker';
 
 export interface WindowState {
   open: boolean;
@@ -12,23 +12,32 @@ export interface WindowState {
 
 type Layout = Record<WindowId, WindowState>;
 
-const KEY = 'pathfinder:desk:v4';
-export const WINDOW_WIDTH: Record<WindowId, number> = { profile: 312, mixer: 312, ranking: 380, offer: 480 };
+const KEY = 'pathfinder:desk:v5';
+export const WINDOW_WIDTH: Record<WindowId, number> = {
+  profile: 312,
+  mixer: 312,
+  ranking: 380,
+  offer: 480,
+  tracker: 340,
+};
 const MARGIN = 12;
 const TOPBAR = 64;
 /** Height the mixer needs; the profile window stops above it. */
 export const MIXER_HEIGHT = 262;
 
-/** Where windows start: profile and mixer on the left, the offer on the right, the map in between. */
+/** Where windows start: the shortlist on the left, the offer on the right, the map in between. */
 function defaults(): Layout {
   // Positions are relative to the desk, which starts under the top bar.
   const width = window.innerWidth;
   const height = window.innerHeight - TOPBAR;
+  const beside = MARGIN + WINDOW_WIDTH.ranking + MARGIN;
   return {
-    profile: { open: true, x: MARGIN, y: MARGIN },
-    mixer: { open: true, x: MARGIN, y: Math.max(MARGIN + 200, height - MIXER_HEIGHT - MARGIN) },
+    ranking: { open: true, x: MARGIN, y: MARGIN },
     offer: { open: true, x: width - WINDOW_WIDTH.offer - MARGIN, y: MARGIN },
-    ranking: { open: false, x: MARGIN + WINDOW_WIDTH.profile + MARGIN, y: MARGIN },
+    // Closed at first, so the map has room; they open beside the shortlist.
+    profile: { open: false, x: beside, y: MARGIN },
+    mixer: { open: false, x: beside, y: Math.max(MARGIN + 200, height - MIXER_HEIGHT - MARGIN - 64) },
+    tracker: { open: false, x: beside + 40, y: MARGIN + 40 },
   };
 }
 
@@ -58,7 +67,7 @@ function load(): Layout {
 /** Windows of the desk: which are open, where they sit, which is on top. Remembered per browser. */
 export function useDesk() {
   const [layout, setLayout] = useState<Layout | null>(null);
-  const [order, setOrder] = useState<WindowId[]>(['profile', 'mixer', 'ranking', 'offer']);
+  const [order, setOrder] = useState<WindowId[]>(['profile', 'mixer', 'ranking', 'tracker', 'offer']);
 
   // The layout depends on the window size, which only exists in the browser.
   useEffect(() => setLayout(load()), []);

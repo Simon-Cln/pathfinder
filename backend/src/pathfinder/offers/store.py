@@ -11,11 +11,17 @@ import httpx
 
 from pathfinder.datasets import load_internships
 from pathfinder.offers.base import OfferSource, make_offer
-from pathfinder.offers.sources import AdzunaSource, ArbeitnowSource, FranceTravailSource
+from pathfinder.offers.sources import (
+    AdzunaSource,
+    ArbeitnowSource,
+    CompanyBoardsSource,
+    FranceTravailSource,
+    load_companies,
+)
 from pathfinder.text import fold
 
 logger = logging.getLogger(__name__)
-USER_AGENT = "PathFinder/0.3 (student internship matcher)"
+USER_AGENT = "PathFinder/0.4 (student internship matcher)"
 
 
 @dataclass
@@ -31,7 +37,8 @@ def configured_sources(settings) -> list[OfferSource]:
     """Sources selected by ``PATHFINDER_OFFER_SOURCES``.
 
     ``auto`` enables every source whose credentials are set; ``static`` disables live fetching;
-    otherwise a comma-separated list among ``france_travail``, ``adzuna``, ``arbeitnow``.
+    otherwise a comma-separated list among ``france_travail``, ``adzuna``, ``companies``,
+    ``arbeitnow``. The keyless sources are opt-in: nothing is fetched that was not asked for.
     """
     wanted = {name.strip().lower() for name in settings.offer_sources.split(",") if name.strip()}
     if "static" in wanted:
@@ -52,6 +59,12 @@ def configured_sources(settings) -> list[OfferSource]:
             sources.append(AdzunaSource(settings.adzuna_app_id, settings.adzuna_app_key))
     elif "adzuna" in wanted:
         logger.warning("adzuna requested but its credentials are not set")
+    if "companies" in wanted:
+        companies = load_companies(settings.companies_path)
+        if companies:
+            sources.append(CompanyBoardsSource(companies))
+        else:
+            logger.warning("companies requested but %s lists none", settings.companies_path.name)
     if "arbeitnow" in wanted:  # keyless but off-target for France: opt-in only
         sources.append(ArbeitnowSource())
     return sources
@@ -97,6 +110,9 @@ class OfferStore:
                 duration=job.get("duration", ""),
                 experience_level=job.get("experience_level", ""),
                 required_skills=job.get("required_skills", []),
+                # The bundled catalogue is a set of internships in France.
+                country="FR",
+                contract="internship",
             )
             offers.append(offer)
         offers = _deduplicate(offers)

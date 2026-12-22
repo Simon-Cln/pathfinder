@@ -3,11 +3,18 @@
 Only fixed search keywords are sent to these services: never anything taken from a CV.
 """
 
+import json
+import logging
 from dataclasses import dataclass, field
+from html import unescape as html_unescape
+from pathlib import Path
 
 import httpx
 
-from pathfinder.offers.base import iso_date, looks_like_internship, make_offer
+from pathfinder.offers.base import is_student_contract, iso_date, make_offer
+from pathfinder.offers.facts import country_of
+
+logger = logging.getLogger(__name__)
 
 # Keyword searches covering the three technical domains of the app.
 DEFAULT_QUERIES = (
@@ -21,6 +28,11 @@ DEFAULT_QUERIES = (
     "stage développeur web",
     "stage devops",
     "stage ingénieur logiciel",
+    "alternance data",
+    "alternance développeur",
+    "alternance cybersécurité",
+    "alternance devops",
+    "alternance intelligence artificielle",
 )
 
 
@@ -65,7 +77,8 @@ class FranceTravailSource:
             response.raise_for_status()  # 200 and 206 (partial list) both carry results
             for item in response.json().get("resultats", []):
                 title = item.get("intitule", "")
-                if not looks_like_internship(title, item.get("natureContrat", "")):
+                hint = f"{item.get('natureContrat', '')} {item.get('typeContratLibelle', '')}"
+                if not is_student_contract(title, hint):
                     continue
                 offers.append(
                     make_offer(
@@ -79,6 +92,8 @@ class FranceTravailSource:
                         posted_at=iso_date(item.get("dateCreation")),
                         duration=item.get("typeContratLibelle", ""),
                         experience_level=item.get("experienceLibelle", ""),
+                        country="FR",
+                        contract_hint=hint,
                     )
                 )
         return offers
@@ -111,7 +126,8 @@ class AdzunaSource:
             response.raise_for_status()
             for item in response.json().get("results", []):
                 title = item.get("title", "")
-                if not looks_like_internship(title, item.get("description", "")):
+                hint = f"{item.get('contract_type', '')} {item.get('contract_time', '')}"
+                if not is_student_contract(title, hint):
                     continue
                 offers.append(
                     make_offer(
@@ -123,6 +139,8 @@ class AdzunaSource:
                         description=item.get("description", ""),
                         url=item.get("redirect_url", ""),
                         posted_at=iso_date(item.get("created")),
+                        country=self.country.upper(),
+                        contract_hint=hint,
                     )
                 )
         return offers
@@ -146,7 +164,8 @@ class ArbeitnowSource:
                 break
             for item in items:
                 title = item.get("title", "")
-                if not looks_like_internship(title, " ".join(item.get("job_types") or [])):
+                hint = " ".join(item.get("job_types") or [])
+                if not is_student_contract(title, hint):
                     continue
                 location = item.get("location", "")
                 if item.get("remote"):
@@ -161,6 +180,127 @@ class ArbeitnowSource:
                         description=item.get("description", ""),
                         url=item.get("url", ""),
                         posted_at=iso_date(item.get("created_at")),
+                        # The board is German: a town it does not name is assumed to be there.
+                        country=country_of(location) or "DE",
+                        contract_hint=hint,
                     )
                 )
+        return offers
+
+
+def load_companies(path: Path) -> list[dict]:
+    """Companies whose public career page is read: ``{"name", "ats", "token"}`` each."""
+    try:
+        entries = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [e for e in entries if isinstance(e, dict) and e.get("ats") and e.get("token")]
+
+
+@dataclass
+class CompanyBoardsSource:
+    """Career pages that companies publish through their recruiting tool (no key).
+
+    Greenhouse, Lever and Ashby each expose the open positions of a company as public JSON.
+    One request per company; a company that does not answer is skipped.
+    """
+
+    companies: list[dict]
+    name: str = "Company pages"
+
+    def _greenhouse(self, client: httpx.Client, company: dict) -> list[dict]:
+        response = client.get(
+            f"https://boards-api.greenhouse.io/v1/boards/{company['token']}/jobs",
+            params={"content": "true"},
+        )
+        response.raise_for_status()
+        return [
+            {
+                "id": item.get("id"),
+                "title": item.get("title", ""),
+                "location": (item.get("location") or {}).get("name", ""),
+                # Greenhouse returns the description as escaped HTML.
+                "description": html_unescape(item.get("content", "")),
+                "url": item.get("absolute_url", ""),
+                "posted_at": iso_date(item.get("first_published") or item.get("updated_at")),
+                "hint": "",
+            }
+            for item in response.json().get("jobs", [])
+        ]
+
+    def _lever(self, client: httpx.Client, company: dict) -> list[dict]:
+        response = client.get(
+            f"https://api.lever.co/v0/postings/{company['token']}", params={"mode": "json"}
+        )
+        response.raise_for_status()
+        offers = []
+        for item in response.json():
+            categories = item.get("categories") or {}
+            created = item.get("createdAt")
+            offers.append(
+                {
+                    "id": item.get("id"),
+                    "title": item.get("text", ""),
+                    "location": categories.get("location", ""),
+                    "description": item.get("descriptionPlain") or item.get("description", ""),
+                    "url": item.get("hostedUrl", ""),
+                    # Lever dates are in milliseconds.
+                    "posted_at": iso_date(created / 1000)
+                    if isinstance(created, int | float)
+                    else "",
+                    "hint": categories.get("commitment", "") or "",
+                }
+            )
+        return offers
+
+    def _ashby(self, client: httpx.Client, company: dict) -> list[dict]:
+        response = client.get(f"https://api.ashbyhq.com/posting-api/job-board/{company['token']}")
+        response.raise_for_status()
+        return [
+            {
+                "id": item.get("id"),
+                "title": item.get("title", ""),
+                "location": item.get("location", ""),
+                "description": item.get("descriptionPlain") or item.get("descriptionHtml", ""),
+                "url": item.get("jobUrl", ""),
+                "posted_at": iso_date(item.get("publishedAt")),
+                "hint": item.get("employmentType", "") or "",
+            }
+            for item in response.json().get("jobs", [])
+        ]
+
+    def fetch(self, client: httpx.Client) -> list[dict]:
+        readers = {"greenhouse": self._greenhouse, "lever": self._lever, "ashby": self._ashby}
+        offers: list[dict] = []
+        failures = 0
+        for company in self.companies:
+            reader = readers.get(str(company["ats"]).lower())
+            if reader is None:
+                continue
+            try:
+                items = reader(client, company)
+            except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                failures += 1
+                logger.warning(
+                    "career page of %s failed (%s)", company.get("name"), type(exc).__name__
+                )
+                continue
+            for item in items:
+                if not is_student_contract(item["title"], item["hint"]):
+                    continue
+                offers.append(
+                    make_offer(
+                        source=self.name,
+                        external_id=f"{company['token']}-{item['id']}",
+                        title=item["title"],
+                        company=company.get("name") or company["token"],
+                        location=item["location"] or "",
+                        description=item["description"] or "",
+                        url=item["url"] or "",
+                        posted_at=item["posted_at"],
+                        contract_hint=item["hint"],
+                    )
+                )
+        if self.companies and failures == len(self.companies):
+            raise ValueError("no career page answered")
         return offers

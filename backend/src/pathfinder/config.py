@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     domain_weight_embedding: float = 1.0
 
     # Live offers. "auto": every source whose credentials are set; "static": bundled catalogue
-    # only; or a comma-separated list among france_travail, adzuna, arbeitnow.
+    # only; or a comma-separated list among france_travail, adzuna, companies, arbeitnow.
     offer_sources: str = "auto"
     offers_ttl_minutes: int = 360
     france_travail_client_id: str = ""
@@ -55,6 +55,21 @@ class Settings(BaseSettings):
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
     cache_dir: Path = BACKEND_ROOT / "var"
+
+    # What an offer must satisfy to be ranked at all ("any" lifts a constraint). A request can
+    # override the country, the contracts and the place.
+    filter_countries: str = "FR"
+    filter_contracts: str = "internship,apprenticeship"
+    filter_languages: str = "fr,en"
+    max_offer_age_days: int = 45
+    # Offers scoring at least this much, and at most this many, are "worth applying to". The
+    # threshold is a setting, not a calibrated value: no human-judged set exists yet.
+    shortlist_threshold: float = 0.5
+    shortlist_size: int = 10
+
+    @property
+    def companies_path(self) -> Path:
+        return self.data_dir / "companies.json"
 
     @property
     def internships_path(self) -> Path:

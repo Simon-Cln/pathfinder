@@ -4,7 +4,15 @@ import { useCallback, useSyncExternalStore } from 'react';
 import type { UserSettings } from '@/lib/types';
 
 const KEY = 'pathfinder:settings';
-const EMPTY: UserSettings = { name: '', email: '', location: '' };
+const EMPTY: UserSettings = {
+  name: '',
+  email: '',
+  location: '',
+  strictLocation: false,
+  country: 'FR',
+  internships: true,
+  apprenticeships: true,
+};
 const listeners = new Set<() => void>();
 
 let cachedRaw: string | null = null;
@@ -38,7 +46,7 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** Name, email and preferred location, kept in this browser only (localStorage). */
+/** Name, email and what to look for (where, which contracts), kept in this browser only. */
 export function useSettings(): [UserSettings, (next: UserSettings) => void] {
   const settings = useSyncExternalStore(subscribe, read, () => EMPTY);
   const save = useCallback((next: UserSettings) => {

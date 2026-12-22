@@ -4,7 +4,8 @@ import { type RefObject, useEffect, useRef } from 'react';
 import { SearchIcon } from '@/components/icons';
 import { ScoreRing } from '@/components/score';
 import { daysAgo } from '@/lib/format';
-import type { Match } from '@/lib/types';
+import { describeExcluded, STATUSES } from '@/lib/shortlist';
+import type { Match, Tracking } from '@/lib/types';
 
 export type SortKey = 'score' | 'skills' | 'recent';
 
@@ -21,6 +22,9 @@ interface OfferListProps {
   query: string;
   sort: SortKey;
   filterRef: RefObject<HTMLInputElement | null>;
+  tracking: Tracking;
+  /** Offers left out by the filters, by reason. */
+  excluded: Record<string, number>;
   onQuery: (query: string) => void;
   onSort: (sort: SortKey) => void;
   onSelect: (id: string) => void;
@@ -38,6 +42,8 @@ export default function OfferList({
   query,
   sort,
   filterRef,
+  tracking,
+  excluded,
   onQuery,
   onSort,
   onSelect,
@@ -48,6 +54,13 @@ export default function OfferList({
   useEffect(() => {
     list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [selectedId]);
+
+  const worth = matches.filter((match) => tracking.shortlisted.has(match.id));
+  const fresh = matches.filter((match) => tracking.fresh.has(match.id)).length;
+  const left = Object.values(excluded).reduce((sum, count) => sum + count, 0);
+  // The two groups only make sense in ranking order.
+  const grouped = sort === 'score' && !query.trim();
+  const firstMargin = grouped ? matches.findIndex((match) => !tracking.shortlisted.has(match.id)) : -1;
 
   return (
     <section className="pane list-pane" aria-label="Ranked offers">
@@ -66,8 +79,21 @@ export default function OfferList({
         </label>
         <div className="list-tools">
           <p className="muted">
-            <span className="numeric">{matches.length}</span>
-            {matches.length === total ? ' offers ranked' : ` of ${total} offers`}
+            {matches.length === total ? (
+              <>
+                <strong className="numeric">{worth.length}</strong> to apply to
+                {fresh > 0 && (
+                  <>
+                    {' · '}
+                    <span className="numeric">{fresh}</span> new
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <span className="numeric">{matches.length}</span> of {total} offers
+              </>
+            )}
           </p>
           <div className="segmented" role="group" aria-label="Sort">
             {SORTS.map(({ key, label }) => (
@@ -89,8 +115,19 @@ export default function OfferList({
         <p className="list-empty">No offer matches “{query}”.</p>
       ) : (
         <ul ref={list} className="offer-list">
-          {matches.map((match) => (
+          {grouped && worth.length === 0 && (
+            <li className="list-group list-group-empty">
+              No offer is a strong enough fit to be worth an application today. The closest ones are below.
+            </li>
+          )}
+          {matches.map((match, index) => (
             <li key={match.id}>
+              {grouped && index === 0 && worth.length > 0 && <p className="list-group">Worth applying to</p>}
+              {grouped && index === firstMargin && (
+                <p className="list-group">
+                  On the margin <span className="numeric">{matches.length - firstMargin}</span>
+                </p>
+              )}
               <button
                 type="button"
                 className={match.id === selectedId ? 'offer-row offer-row-active' : 'offer-row'}
@@ -99,16 +136,28 @@ export default function OfferList({
               >
                 <ScoreRing score={match.score} size="small" />
                 <span className="min-w-0">
-                  <span className="offer-row-title">{match.title}</span>
+                  <span className="offer-row-title">
+                    {tracking.fresh.has(match.id) && <span className="new-mark">New</span>}
+                    {match.title}
+                  </span>
                   <span className="offer-row-meta">
                     {[match.company, match.location, daysAgo(match.posted_at)].filter(Boolean).join(' · ')}
                   </span>
-                  <span className="offer-row-reason">{mainReason(match)}</span>
+                  <span className="offer-row-reason">
+                    {tracking.applications[match.id]
+                      ? `Application: ${STATUSES.find((s) => s.key === tracking.applications[match.id].status)?.label.toLowerCase()}`
+                      : mainReason(match)}
+                  </span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {left > 0 && (
+        <p className="list-foot">
+          <span className="numeric">{left}</span> offers left out: {describeExcluded(excluded)}. Change this in Settings.
+        </p>
       )}
     </section>
   );
