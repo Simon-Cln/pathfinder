@@ -20,7 +20,7 @@ from pathfinder.offers.facts import Filters, parse_set
 from pathfinder.offers.store import OfferSnapshot, OfferStore, configured_sources
 from pathfinder.profile import Profile, build_profile
 from pathfinder.semantic import SemanticModels
-from pathfinder.skills import SkillExtractor
+from pathfinder.skills import SkillExtractor, load_vocabulary
 from pathfinder.text import clean_document
 
 logger = logging.getLogger(__name__)
@@ -31,8 +31,8 @@ OFFER_SAMPLE_WEIGHT = 0.25
 EMBEDDING_OFFER_SAMPLE = 400
 
 MESSAGE_OTHER = (
-    "PathFinder covers Data, Cybersecurity and Software internships. Your CV reads as a "
-    "non-technical profile, so no offer from the current catalogue is a reliable fit."
+    "PathFinder couvre les offres en Data, Cybersécurité et Logiciel. Votre CV ressemble à un "
+    "profil non technique : aucune offre du catalogue actuel ne lui correspond de façon fiable."
 )
 
 
@@ -50,6 +50,8 @@ class Analysis:
     offers_total: int = 0
     excluded: dict | None = None
     shortlist: dict | None = None
+    request: str = ""
+    request_terms: list | None = None
 
 
 def domain_weights(settings: Settings) -> dict[str, float]:
@@ -69,6 +71,7 @@ def ranking_weights(settings: Settings) -> Weights:
         settings.location_bonus,
         settings.weight_rerank if settings.rerank else 0.0,
         settings.rerank_top_n,
+        settings.weight_request,
     )
 
 
@@ -110,11 +113,20 @@ def profile_queries(domain: str, profile: Profile) -> dict[str, str]:
     """
     names = _DOMAIN_NAMES.get(domain, {"fr": domain, "en": domain})
     skills = ", ".join(profile.skills[:12])
+    headline = f" {profile.headline}." if profile.headline else ""
     education = f" {profile.education}." if profile.education else ""
     return {
-        "fr": f"Stage {names['fr']}.{education} Compétences : {skills}",
-        "en": f"{names['en'].capitalize()} internship.{education} Skills: {skills}",
+        "fr": f"Stage {names['fr']}.{headline}{education} Compétences : {skills}",
+        "en": f"{names['en'].capitalize()} internship.{headline}{education} Skills: {skills}",
     }
+
+
+def build_skill_extractor(settings: Settings, offers: list[dict]) -> SkillExtractor:
+    """The taxonomy, the skills the offers name, and the ESCO digital vocabulary when present."""
+    return SkillExtractor(
+        (s for job in offers for s in job.get("required_skills") or []),
+        vocabulary=load_vocabulary(settings.skills_vocabulary_path),
+    )
 
 
 class Pipeline:
@@ -132,9 +144,7 @@ class Pipeline:
         self._install(self.store.load())
 
     def _install(self, snapshot: OfferSnapshot) -> None:
-        skills = SkillExtractor(
-            s for job in snapshot.offers for s in job.get("required_skills", [])
-        )
+        skills = build_skill_extractor(self.settings, snapshot.offers)
         index = InternshipIndex(
             snapshot.offers, skills, self.domains, ranking_weights(self.settings), self.semantic
         )
@@ -156,6 +166,7 @@ class Pipeline:
         strict_location: bool = False,
         country: str | None = None,
         contracts: str | None = None,
+        experience_years: int | None = None,
     ) -> Filters:
         """The server's default constraints, with what a request overrides."""
         s = self.settings
@@ -166,7 +177,23 @@ class Pipeline:
             max_age_days=s.max_offer_age_days,
             place=location or "",
             strict_place=strict_location,
+            experience_years=experience_years,
         )
+
+    @staticmethod
+    def _corrected(
+        skills: list[str], extractor: SkillExtractor, overrides: dict | None
+    ) -> list[str]:
+        """The skills read from the CV, minus those the person removed, plus those they added."""
+        if not overrides:
+            return skills
+        removed = {extractor.canonical(str(s)) for s in overrides.get("remove_skills") or []}
+        kept = [skill for skill in skills if skill not in removed]
+        for label in overrides.get("add_skills") or []:
+            name = extractor.canonical(str(label).strip()[:60])
+            if name and name not in kept:
+                kept.append(name)
+        return kept
 
     @staticmethod
     def _evidence(profile: Profile, extractor: SkillExtractor, matches: list[Match]) -> None:
@@ -199,12 +226,21 @@ class Pipeline:
         strict_location: bool = False,
         country: str | None = None,
         contracts: str | None = None,
+        request: str | None = None,
+        overrides: dict | None = None,
+        experience_years: int | None = None,
     ) -> Analysis:
         started = time.perf_counter()
         skills_extractor, index = self.skills, self.index
         text = clean_document(raw_text, self.settings.max_cv_chars)
         skills = skills_extractor.extract(text)
+        skills = self._corrected(skills, skills_extractor, overrides)
         profile = build_profile(text, skills)
+        for key in ("name", "headline", "education"):
+            # What the person typed on their profile page wins over what was read.
+            value = str((overrides or {}).get(key) or "").strip()
+            if value:
+                setattr(profile, key, value[:300])
         vector = self.semantic.embed_document(text) if self.semantic else None
         domain = self.domains.classify(text, vector)
         if domain.domain == "Other":
@@ -213,6 +249,13 @@ class Pipeline:
         else:
             queries = profile_queries(domain.domain, profile)
             vector = self.semantic.embed_queries(list(queries.values())) if self.semantic else None
+            request = (request or "").strip()
+            request_vector = None
+            if request:
+                if self.semantic:
+                    request_vector = self.semantic.embed_queries([request])
+                # The second reading is told what is wanted too, ahead of the profile.
+                queries = {language: f"{request}. {text}" for language, text in queries.items()}
             matches = index.rank(
                 text,
                 skills,
@@ -221,10 +264,14 @@ class Pipeline:
                 location,
                 query_vector=vector,
                 queries=queries,
-                filters=self.filters(location, strict_location, country, contracts),
+                filters=self.filters(
+                    location, strict_location, country, contracts, experience_years
+                ),
+                request=request,
+                request_vector=request_vector,
             )
             self._evidence(profile, skills_extractor, matches)
-            message = f"Your CV matches the {domain.domain} domain."
+            message = f"Votre CV correspond au domaine {domain.domain}."
         elapsed = round((time.perf_counter() - started) * 1000)
         ranked = len(index) if domain.domain != "Other" else 0
         w = index.weights
@@ -235,6 +282,7 @@ class Pipeline:
             "domain": w.domain,
             "rerank": w.rerank if self.semantic and self.semantic.reranker else 0.0,
             "location_bonus": w.location_bonus,
+            "request": w.request,
             "assumed_coverage": getattr(index, "last_assumed_coverage", 0.25),
         }
         x, y = getattr(index, "last_origin", (0.0, 0.0)) if matches else (0.0, 0.0)
@@ -256,6 +304,8 @@ class Pipeline:
                 "threshold": self.settings.shortlist_threshold,
                 "size": self.settings.shortlist_size,
             },
+            request=(request or "").strip() if technical else "",
+            request_terms=list(getattr(index, "last_request_terms", [])) if technical else [],
         )
 
 

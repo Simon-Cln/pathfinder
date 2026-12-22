@@ -12,6 +12,11 @@ from pathfinder.text import fold
 INTERNSHIP = "internship"
 APPRENTICESHIP = "apprenticeship"
 STUDENT_JOB = "student_job"
+VIE = "vie"
+PERMANENT = "permanent"
+FIXED_TERM = "fixed_term"
+THESIS = "thesis"
+FREELANCE = "freelance"
 OTHER = "other"
 
 _APPRENTICESHIP_RE = re.compile(
@@ -20,6 +25,13 @@ _APPRENTICESHIP_RE = re.compile(
 _INTERNSHIP_RE = re.compile(
     r"\bstages?\b|\bstagiaires?\b|\bintern(ship)?s?\b|\bpraktik\w*|\btrainee\b|\bpfe\b"
     r"|\bfin d'etudes\b"
+)
+_VIE_RE = re.compile(r"\bv\.?i\.?e\b|volontariat international")
+_THESIS_RE = re.compile(r"\bcifre\b|\bthese\b|\bphd\b|\bdoctorat\b|\bdoctorant\w*")
+_FREELANCE_RE = re.compile(r"\bfreelance\b|\bindependant\w*|\bportage salarial\b")
+_PERMANENT_RE = re.compile(r"\bcdi\b|\bpermanent\b|duree indeterminee")
+_FIXED_TERM_RE = re.compile(
+    r"\bcdd\b|fixed[- ]term|\btemporary\b|\binterim\b|\bcontract\b|duree determinee"
 )
 _STUDENT_JOB_RE = re.compile(r"\bwerkstudent\w*|\bworking student\b|\bjob etudiant\b")
 
@@ -188,6 +200,43 @@ _OTHER_COUNTRIES: dict[str, tuple[str, ...]] = {
     "US": ("united states", "usa", "new york", "san francisco", "boston", "seattle", "austin"),
 }
 
+# Experience an offer asks for. Words first ("senior", "confirmé"), then a number of years.
+_SENIOR_RE = re.compile(
+    r"\bsenior\b|\bsr\b|\blead\b|\bprincipal\b|\bstaff\b|\bexpert\w*|\bconfirme\w*|"
+    r"\bexperimente\w*|\bhead of\b|\bdirecteur\b|\bdirectrice\b|\bmanager\b|\barchitecte?\b|\bresponsable\b"
+)
+_JUNIOR_RE = re.compile(
+    r"\bjunior\b|\bdebutant\w*|jeune diplome|\bgraduate\b|entry[- ]level|premiere experience"
+)
+_YEARS_RE = re.compile(
+    r"(\d{1,2})\s*(?:\+|ans? et plus|a \d{1,2})?\s*(?:ans|annees|years?|yrs)\s*"
+    r"(?:minimum\s*)?(?:d'|de |of )?\s*(?:experience|exp\b)"
+    r"|(?:experience|exp)\w*\s*(?:de|d'au moins|minimum de|of|:)?\s*(\d{1,2})\s*(?:\+|a \d{1,2})?\s*(?:ans|annees|years?)"
+)
+# Years of experience a level word stands for when the offer gives no number.
+SENIOR_YEARS = 5
+
+
+def years_required(title: str, description: str = "") -> int | None:
+    """Years of experience an offer asks for, or ``None`` when it does not say.
+
+    A number in the text wins ("3 ans d'expérience"); otherwise "senior", "lead" or "confirmé"
+    in the title stand for five years and "junior" for none. The description is only read for
+    numbers: "you will report to a senior engineer" says nothing about the candidate.
+    """
+    text = fold(f"{title} {description}").replace("’", "'")
+    found = [int(a or b) for a, b in _YEARS_RE.findall(text)]
+    found = [years for years in found if 0 < years <= 20]
+    if found:
+        return min(found)
+    folded_title = fold(title or "")
+    if _JUNIOR_RE.search(folded_title):
+        return 0
+    if _SENIOR_RE.search(folded_title):
+        return SENIOR_YEARS
+    return None
+
+
 _GERMAN_MARKERS = frozenset(
     "und der die das mit fur wir sie ist bei oder zur zum eine einen deine dich uns nicht "
     "auch sowie du dein im werden".split()
@@ -230,6 +279,16 @@ def contract_of(title: str, hint: str = "") -> str:
             return STUDENT_JOB
         if _INTERNSHIP_RE.search(text):
             return INTERNSHIP
+        if _VIE_RE.search(text):
+            return VIE
+        if _THESIS_RE.search(text):
+            return THESIS
+        if _FREELANCE_RE.search(text):
+            return FREELANCE
+        if _PERMANENT_RE.search(text):
+            return PERMANENT
+        if _FIXED_TERM_RE.search(text):
+            return FIXED_TERM
     return OTHER
 
 
@@ -285,14 +344,25 @@ class Filters:
     max_age_days: int = 0
     place: str = ""
     strict_place: bool = False
+    # Years of experience the candidate has; ``None``: unknown, nothing is filtered on it.
+    experience_years: int | None = None
 
     # Order in which reasons are checked; an offer is counted under the first one it fails.
-    REASONS = ("contract", "country", "place", "language", "age")
+    REASONS = ("contract", "seniority", "country", "place", "language", "age")
+    # An offer asking for up to this many years more than the candidate has is still shown.
+    STRETCH_YEARS = 1
 
     def rejects(self, facts: dict, location: str, posted_at: str) -> str:
         """Name of the first constraint the offer fails, or ``""`` when it passes."""
         if self.contracts and facts["contract"] not in self.contracts:
             return "contract"
+        asked = facts.get("years")
+        if (
+            self.experience_years is not None
+            and asked is not None
+            and asked > self.experience_years + self.STRETCH_YEARS
+        ):
+            return "seniority"
         if self.countries and facts["country"] not in self.countries:
             return "country"
         if self.strict_place and self.place and not in_area(location, self.place):

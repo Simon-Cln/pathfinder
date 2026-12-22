@@ -30,6 +30,8 @@ PathFinder becomes a help for **targeted applications**, in four steps:
 | TA-08 | The user can set a stage on an offer (to send, sent, follow up, interview, closed). Followed applications are listed by stage in an Applications window, stay readable after the offer has left the catalogue, and live in the browser only. |
 | TA-09 | Career pages published through Greenhouse, Lever and Ashby can be read as a source (`companies`), from the list in `backend/data/companies.json`. A company that does not answer is skipped. The source is opt-in. |
 | TA-10 | France Travail and Adzuna also search apprenticeships, and keep internships, apprenticeships and student jobs. |
+| TA-11 | The user can say what they are looking for in their own words ("rather computer vision, or world models"). Each offer gets a `request` signal: its closeness to that sentence by meaning, raised to 1 when its title names one of the things asked for and to 0.75 when its text does. The signal is added to the others (weight 1.0, as much as all the others together), it does not replace the CV; the re-ranker reads the request too. The request is kept in the browser. |
+| TA-12 | The analysis returns the things the request names and how many of the offers shown name each, so the interface can say "no offer names world models" instead of letting the closest one pass for a match. |
 
 ## Acceptance
 
@@ -41,6 +43,8 @@ PathFinder becomes a help for **targeted applications**, in four steps:
   `test_analyze_takes_filters_and_reports_exclusions` (TA-04, TA-07): every quoted line is found
   verbatim in the CV.
 - `test_company_pages_are_read_from_three_recruiting_tools` (TA-09), on simulated responses.
+- `test_a_request_steers_the_ranking_without_replacing_the_cv`, `test_analyze_takes_a_request`
+  (TA-11, TA-12).
 - In the browser: the list shows the two groups; Prepare shows the four blocks; setting "To send"
   adds the offer to Applications and to the dock counter.
 
@@ -55,6 +59,10 @@ PathFinder becomes a help for **targeted applications**, in four steps:
   The table of French towns holds about a hundred names.
 - "New" compares with the last analysis in this browser, not with a date.
 - Evidence is found only for skills the taxonomy recognises in a single line of the CV.
+
+- The weight of the request (1.0) is a choice, not a measured value: no answer was collected
+  with a request set.
+- A request can only re-order the offers already fetched. It is not sent to the job sources.
 
 ## Not in this feature
 

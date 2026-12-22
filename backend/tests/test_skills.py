@@ -82,3 +82,31 @@ def test_language_detection():
     )
     assert detect_language("We are looking for an intern to join our engineering team") == "en"
     assert detect_language("Wir suchen einen Werkstudenten für unser Team") == "en"
+
+
+def test_modern_ai_terms_and_the_esco_vocabulary(settings):
+    from pathfinder.pipeline import build_skill_extractor
+
+    extractor = build_skill_extractor(settings, [])
+    found = extractor.extract(
+        "Pipeline Python/RAG/MCP avec des agents spécialisés, embeddings, Vision Transformers, "
+        "CNN, données synthétiques. Usine qui code selon le DDD et l'architecture hexagonale. "
+        "Déploiement avec Ansible et Jenkins, base PostgreSQL."
+    )
+    assert {
+        "RAG",
+        "MCP",
+        "AI Agents",
+        "Embeddings",
+        "Transformers",
+        "CNN",
+        "Synthetic Data",
+    } <= set(found)
+    assert {"Domain-Driven Design", "Hexagonal Architecture"} <= set(found)
+    # From the ESCO digital collection; Jenkins was already known, as a way of doing CI/CD.
+    assert {"Ansible", "PostgreSQL", "CI/CD"} <= set(found)
+    # One-word ESCO labels that are everyday words are not skills.
+    plain = extractor.extract(
+        "Open source contributor. A blank canvas and a pinch of salt. We rage on."
+    )
+    assert not {"Source", "Canvas", "Salt", "RAGE", "RAG"} & set(plain)

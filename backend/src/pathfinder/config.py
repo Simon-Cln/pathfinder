@@ -23,11 +23,15 @@ class Settings(BaseSettings):
     top_k: int = 5
 
     # Ranking weights. Without the semantic model its weight is added to the lexical one.
-    weight_text: float = 0.15
-    weight_semantic: float = 0.30
-    weight_skills: float = 0.35
-    weight_domain: float = 0.20
+    # Set on the first answers given by a person (specs/007): on those, an offer's field said
+    # most about whether it was wanted, and shared keywords said nothing.
+    weight_text: float = 0.05
+    weight_semantic: float = 0.25
+    weight_skills: float = 0.25
+    weight_domain: float = 0.45
     location_bonus: float = 0.05
+    # Weight of what the candidate asks for in their own words, when they do. Not measured.
+    weight_request: float = 1.0
 
     # Semantic layer: multilingual embeddings, and a cross-encoder that re-scores the shortlist.
     semantic: bool = True
@@ -37,7 +41,8 @@ class Settings(BaseSettings):
     # Offers read by the re-ranker, and the most a client can ask for: each carries all its
     # signals, so a client can re-weight the ranking without another request.
     rerank_top_n: int = 100
-    weight_rerank: float = 0.3
+    # A light touch: on the judged answers 0.1 ordered more pairs correctly than 0, 0.2 or 0.3.
+    weight_rerank: float = 0.1
 
     # Votes of the three domain classifiers (0 disables one).
     domain_weight_lexical: float = 1.0
@@ -54,7 +59,7 @@ class Settings(BaseSettings):
     france_travail_client_secret: str = ""
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
-    # Calls to Adzuna allowed per day, all refreshes included (a refresh makes 8). The free
+    # Calls to Adzuna allowed per day, all refreshes included (a refresh makes 12). The free
     # plan allows more; this keeps a wide margin and survives restarts.
     adzuna_daily_calls: int = 40
     cache_dir: Path = BACKEND_ROOT / "var"
@@ -69,6 +74,10 @@ class Settings(BaseSettings):
     # threshold is a setting, not a calibrated value: no human-judged set exists yet.
     shortlist_threshold: float = 0.5
     shortlist_size: int = 10
+
+    @property
+    def skills_vocabulary_path(self) -> Path:
+        return self.data_dir / "esco_digital_skills.json"
 
     @property
     def companies_path(self) -> Path:

@@ -17,11 +17,13 @@ def test_ranking_shape_and_bounds(pipeline):
     assert [m.score for m in matches] == sorted((m.score for m in matches), reverse=True)
     for match in matches:
         assert 0 <= match.score <= 1
-        assert set(match.breakdown) == {"text", "semantic", "skills", "domain", "rerank"}
+        assert set(match.breakdown) == {"text", "semantic", "skills", "domain", "rerank", "request"}
         assert all(0 <= match.breakdown[key] <= 1 for key in ("text", "skills", "domain"))
         # The semantic models are switched off in this suite: their signals are reported absent.
         assert match.breakdown["semantic"] is None and match.breakdown["rerank"] is None
-        assert sorted(match.matched_skills + match.missing_skills) == sorted(
+        # Every skill asked for is stated in the CV, close to it, or missing: exactly one of them.
+        close = [item["skill"] for item in match.implied_skills]
+        assert sorted(match.matched_skills + close + match.missing_skills) == sorted(
             set(match.required_skills)
         )
     assert any("Python" in m.matched_skills for m in matches)
@@ -29,7 +31,8 @@ def test_ranking_shape_and_bounds(pipeline):
 
 def test_skill_coverage_matches_the_breakdown(pipeline):
     match = pipeline.index.rank(DATA_CV, pipeline.skills.extract(DATA_CV), "Data", top_k=1)[0]
-    expected = len(match.matched_skills) / len(set(match.required_skills))
+    credited = len(match.matched_skills) + 0.5 * len(match.implied_skills)
+    expected = credited / len(set(match.required_skills))
     assert match.breakdown["skills"] == pytest.approx(expected, abs=1e-3)
 
 
@@ -109,12 +112,12 @@ def test_reasons_put_the_score_into_words(pipeline):
         located=True,
     )
     assert [r["text"] for r in partial] == [
-        "2 of 3 skills in your CV: Python, SQL",
-        "Not in your CV: Tableau",
-        "Very close to your profile in what it describes",
-        "A Data role, like your profile",
-        "Confirmed by a second, closer reading",
-        "In your preferred location",
+        "2 des 3 compétences sont dans votre CV : Python, SQL",
+        "Absent de votre CV : Tableau",
+        "Très proche de votre profil par ce qu’elle décrit",
+        "Un poste en Data, comme votre profil",
+        "Confirmé par une seconde lecture, plus attentive",
+        "À l’endroit que vous cherchez",
     ]
     weak = explain(
         domain="Cyber",
@@ -131,34 +134,34 @@ def test_reasons_put_the_score_into_words(pipeline):
 
 def test_a_client_can_recompute_scores_from_the_breakdown(pipeline, sample_cv):
     """The interface re-weights the ranking itself: the formula and the data must agree."""
-    analysis = pipeline.analyze(sample_cv("software"), top_k=40)
-    w = analysis.weights
-    assert len(analysis.matches) == 40
-    for match in analysis.matches:
+    plain = pipeline.analyze(sample_cv("software"), top_k=40)
+    asked = pipeline.analyze(sample_cv("software"), top_k=40, request="backend Python")
+    w = plain.weights
+    assert len(plain.matches) == 40 and w["request"] > 0
+    for match in plain.matches + asked.matches:
         b = match.breakdown
         has_semantic = b["semantic"] is not None
         w_text = w["text"] if has_semantic else w["text"] + w["semantic"]
         w_semantic = w["semantic"] if has_semantic else 0.0
         coverage = b["skills"] if b["skills"] is not None else w["assumed_coverage"]
-        total = w_text + w_semantic + w["skills"] + w["domain"]
+        w_request = w["request"] if b["request"] is not None else 0.0
+        total = w_text + w_semantic + w["skills"] + w["domain"] + w_request
         base = (
             w_text * b["text"]
             + w_semantic * (b["semantic"] or 0)
             + w["skills"] * coverage
             + w["domain"] * b["domain"]
+            + w_request * (b["request"] or 0)
         ) / total
         if b["rerank"] is not None:
             base = (1 - w["rerank"]) * base + w["rerank"] * b["rerank"]
         assert match.score == pytest.approx(base, abs=2e-3)
 
 
-def test_offers_get_a_direction_and_a_domain(pipeline, sample_cv):
-    import math
-
-    matches = pipeline.analyze(sample_cv("data"), top_k=30).matches
-    assert all(0 <= m.angle < 2 * math.pi for m in matches)
-    assert len({round(m.angle, 2) for m in matches}) > 10  # spread around the circle
+def test_offers_carry_their_own_field(pipeline, sample_cv):
+    matches = pipeline.analyze(sample_cv("data"), top_k=60).matches
     assert {m.offer_domain for m in matches} <= {"Data", "Cyber", "Software", "Other"}
+    assert matches[0].offer_domain == "Data"
 
 
 def test_offers_and_candidate_share_a_map(pipeline, sample_cv):
@@ -205,3 +208,79 @@ def test_analysis_reports_what_was_left_out_and_quotes_the_cv(pipeline, sample_c
     assert all(e["text"] in cv for e in quoted)  # quoted as written, never rephrased
     for match in analysis.matches:
         assert {e["skill"] for e in match.evidence} <= set(match.matched_skills)
+
+
+def test_a_skill_that_follows_from_the_cv_counts_for_half_and_is_not_claimed(pipeline):
+    from pathfinder.matching import InternshipIndex
+    from pathfinder.pipeline import ranking_weights
+    from pathfinder.skills import implied_skills
+
+    assert implied_skills(["RAG", "Python"]) == {
+        "LLMs": "RAG",
+        "NLP": "RAG",
+        "Embeddings": "RAG",
+        "Semantic Search": "RAG",
+        "Deep Learning": "RAG",
+        "Machine Learning": "RAG",
+    }
+    assert "Python" not in implied_skills(["Pandas", "Python"])  # already stated
+
+    offers = [
+        {
+            "id": "a",
+            "title": "Stage IA générative",
+            "description": "Assistant interne.",
+            "required_skills": ["LLMs", "Python", "Kubernetes"],
+        },
+        {
+            "id": "b",
+            "title": "Stage data",
+            "description": "Tableaux de bord.",
+            "required_skills": ["SQL"],
+        },
+        {
+            "id": "c",
+            "title": "Stage web",
+            "description": "Site vitrine.",
+            "required_skills": ["PHP"],
+        },
+    ]
+    index = InternshipIndex(
+        offers, pipeline.skills, pipeline.domains, ranking_weights(pipeline.settings)
+    )
+    cv = "Pipeline RAG en Python pour répondre aux tickets."
+    match = next(m for m in index.rank(cv, ["RAG", "Python"], "Data", top_k=3) if m.id == "a")
+    assert match.matched_skills == ["Python"]
+    assert match.implied_skills == [{"skill": "LLMs", "source": "RAG"}]
+    assert match.missing_skills == ["Kubernetes"]
+    assert match.breakdown["skills"] == pytest.approx(1.5 / 3)
+    assert any(
+        "proche de ce que vous faites : LLMs (vous citez RAG)" in r["text"] for r in match.reasons
+    )
+
+
+def test_a_request_steers_the_ranking_without_replacing_the_cv(pipeline, sample_cv):
+    from pathfinder.matching import request_terms
+
+    assert request_terms(
+        "trouve moi plutôt les offres liées à la computer vision, ou aux world models"
+    ) == [
+        "computer vision",
+        "world models",
+    ]
+    plain = pipeline.analyze(sample_cv("data"), top_k=100)
+    asked = pipeline.analyze(sample_cv("data"), top_k=100, request="plutôt du NLP")
+    assert plain.request == "" and all(m.breakdown["request"] is None for m in plain.matches)
+    assert asked.request == "plutôt du NLP" and asked.request_terms[0]["term"] == "nlp"
+    assert asked.request_terms[0]["offers"] > 0
+    assert all(0 <= m.breakdown["request"] <= 1 for m in asked.matches)
+
+    def rank_of_nlp(analysis):
+        return next(i for i, m in enumerate(analysis.matches) if "nlp" in m.title.lower())
+
+    assert rank_of_nlp(asked) < rank_of_nlp(plain)  # an NLP offer moves up
+    assert asked.matches[0].offer_domain == "Data"  # and the CV still decides the field
+    assert any(r["text"] == "Proche de votre demande" for r in asked.matches[0].reasons)
+
+    nothing = pipeline.analyze(sample_cv("data"), top_k=100, request="world models")
+    assert nothing.request_terms == [{"term": "world models", "offers": 0}]

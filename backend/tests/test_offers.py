@@ -5,7 +5,14 @@ import pytest
 
 from pathfinder.config import Settings
 from pathfinder.offers.base import clean_html, is_student_contract, iso_date
-from pathfinder.offers.facts import Filters, contract_of, country_of, in_area, language_of
+from pathfinder.offers.facts import (
+    Filters,
+    contract_of,
+    country_of,
+    in_area,
+    language_of,
+    years_required,
+)
 from pathfinder.offers.sources import (
     AdzunaSource,
     ArbeitnowSource,
@@ -258,8 +265,13 @@ def test_country_is_read_from_the_location(location, country):
         ("Alternance - Développeur Python", "", "apprenticeship"),
         ("Data Engineer", "Contrat apprentissage", "apprenticeship"),
         ("Werkstudent IT (m/w/d)", "", "student_job"),
-        ("Senior Data Engineer", "CDI", "other"),
+        ("Senior Data Engineer", "CDI", "permanent"),
         ("Internal Tools Engineer", "", "other"),  # "internal" is not "intern"
+        ("V.I.E Data Analyst - Singapour", "", "vie"),
+        ("Data Scientist junior", "permanent full_time", "permanent"),
+        ("Développeur Python (CDD 6 mois)", "", "fixed_term"),
+        ("Thèse CIFRE - Vision par ordinateur", "", "thesis"),
+        ("Data engineer freelance", "", "freelance"),
     ],
 )
 def test_contract_is_read_from_the_title_then_the_source(title, hint, contract):
@@ -372,3 +384,30 @@ def test_adzuna_stays_within_its_daily_budget(tmp_path):
     assert len(calls) == 4 and budget.remaining() == 1
     # The count is on disk: a new process sees the same budget.
     assert CallBudget(tmp_path / "calls.json", per_day=5).remaining() == 1
+
+
+@pytest.mark.parametrize(
+    ("title", "description", "years"),
+    [
+        ("Senior Data Engineer", "", 5),
+        ("Lead Developer Python", "", 5),
+        ("Data Scientist confirmé (H/F)", "", 5),
+        ("Data Scientist junior", "", 0),
+        ("Data Scientist", "Vous justifiez de 3 ans d'expérience minimum en machine learning.", 3),
+        ("Senior Data Scientist", "Au moins 7 years of experience.", 7),  # a number wins
+        ("Ingénieur ML", "Expérience de 2 à 4 ans souhaitée.", 2),
+        ("Data Analyst", "Vous travaillerez avec un senior de l'équipe.", None),
+        ("Stage Data Scientist", "", None),
+    ],
+)
+def test_years_of_experience_an_offer_asks_for(title, description, years):
+    assert years_required(title, description) == years
+
+
+def test_an_offer_asking_for_much_more_experience_is_left_out():
+    facts = {"country": "FR", "contract": "permanent", "remote": False, "language": "fr"}
+    two_years = Filters(experience_years=2)
+    assert two_years.rejects(facts | {"years": 5}, "Paris", "") == "seniority"
+    assert two_years.rejects(facts | {"years": 3}, "Paris", "") == ""  # one year of stretch
+    assert two_years.rejects(facts | {"years": None}, "Paris", "") == ""  # says nothing: kept
+    assert Filters().rejects(facts | {"years": 10}, "Paris", "") == ""  # experience unknown

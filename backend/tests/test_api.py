@@ -26,7 +26,7 @@ def test_analyze_pasted_text(client, sample_cv):
     assert len(body["matches"]) == 3
     assert all(0 <= m["score"] <= 1 for m in body["matches"])
     assert body["profile"]["skills"] and 0 <= body["profile"]["completeness"] <= 100
-    assert body["file_name"] == "Pasted text"
+    assert body["file_name"] == "Texte collé"
     assert body["offers_ranked"] == 93 and body["matches"][0]["reasons"]
 
 
@@ -116,4 +116,41 @@ def test_analyze_takes_filters_and_reports_exclusions(client, sample_cv):
     body = client.post("/api/v1/analyze", data=form).json()
     assert body["matches"] and body["excluded"].get("place", 0) > 0
     assert body["shortlist"] == {"threshold": 0.5, "size": 10}
-    assert {"country", "contract", "remote", "language", "evidence"} <= set(body["matches"][0])
+    assert {"country", "contract", "remote", "language", "evidence", "years"} <= set(
+        body["matches"][0]
+    )
+
+
+def test_analyze_takes_a_request(client, sample_cv):
+    form = {"text": sample_cv("data"), "top_k": "20", "request": "computer vision"}
+    body = client.post("/api/v1/analyze", data=form).json()
+    assert body["request"] == "computer vision" and body["weights"]["request"] > 0
+    assert body["request_terms"][0]["term"] == "computer vision"
+    assert body["matches"][0]["breakdown"]["request"] is not None
+
+
+def test_a_corrected_profile_wins_over_what_was_read(client, sample_cv):
+    import json
+
+    plain = client.post("/api/v1/analyze", data={"text": sample_cv("data"), "top_k": "5"}).json()
+    dropped = plain["profile"]["skills"][0]
+    corrections = {
+        "name": "Sam Dupont",
+        "headline": "Data scientist",
+        "add_skills": ["LLM", "Tableau de bord maison"],
+        "remove_skills": [dropped],
+    }
+    form = {"text": sample_cv("data"), "top_k": "5", "profile": json.dumps(corrections)}
+    body = client.post("/api/v1/analyze", data=form).json()
+    assert (
+        body["profile"]["name"] == "Sam Dupont" and body["profile"]["headline"] == "Data scientist"
+    )
+    assert dropped not in body["profile"]["skills"]
+    # An added skill is filed under its usual name when it has one, kept as typed otherwise.
+    assert (
+        "LLMs" in body["profile"]["skills"]
+        and "Tableau de bord maison" in body["profile"]["skills"]
+    )
+
+    bad = client.post("/api/v1/analyze", data={"text": sample_cv("data"), "profile": "[1]"})
+    assert bad.status_code == 400

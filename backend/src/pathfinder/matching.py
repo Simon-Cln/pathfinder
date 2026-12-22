@@ -17,6 +17,7 @@ nothing relevant yields low scores instead of a flattering "best of a bad lot".
 Without the semantic models, stage 1 runs on the three other signals and stage 2 is skipped.
 """
 
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -34,10 +35,11 @@ from pathfinder.offers.facts import (
     in_area,
     is_remote,
     language_of,
+    years_required,
 )
 from pathfinder.semantic import SemanticModels
-from pathfinder.skills import SkillExtractor
-from pathfinder.text import detect_language, tokenize
+from pathfinder.skills import SkillExtractor, implied_skills
+from pathfinder.text import detect_language, fold, tokenize
 
 MAX_INFERRED_SKILLS = 12
 # Fewer skills than this read from an offer's text say too little to score coverage on.
@@ -58,6 +60,8 @@ class Weights:
     location_bonus: float = 0.05
     rerank: float = 0.3
     rerank_top_n: int = 100
+    # What the candidate asked for in their own words, when they did.
+    request: float = 1.0
 
 
 @dataclass
@@ -82,7 +86,6 @@ class Match:
     reasons: list[dict[str, str]] = field(default_factory=list)
     # Where the offer sits around the candidate on the map: offers with similar content
     # share a direction (radians), and the distance is the score.
-    angle: float = 0.0
     x: float = 0.0
     y: float = 0.0
     offer_domain: str = ""
@@ -90,12 +93,14 @@ class Match:
     contract: str = ""
     remote: bool = False
     language: str = ""
+    years: int | None = None
     evidence: list[dict] = field(default_factory=list)
+    implied_skills: list[dict] = field(default_factory=list)
 
 
 def _list(items: list[str], limit: int = 3) -> str:
     shown = ", ".join(items[:limit])
-    return f"{shown} and {len(items) - limit} more" if len(items) > limit else shown
+    return f"{shown} et {len(items) - limit} autres" if len(items) > limit else shown
 
 
 def explain(
@@ -108,48 +113,70 @@ def explain(
     missing: list[str],
     rerank: float | None,
     located: bool,
+    implied: list[dict] | None = None,
+    wanted: float | None = None,
 ) -> list[dict[str, str]]:
     """The score put into words: what speaks for this offer, and what speaks against it.
 
     Each reason is ``{"tone": "positive" | "negative" | "neutral", "text": ...}``.
     """
     reasons: list[tuple[str, str]] = []
-    total = len(matched) + len(missing)
+    # What was asked for comes first: it is what the person is looking at the list for.
+    if wanted is not None:
+        if wanted >= 0.6:
+            reasons.append(("positive", "Proche de votre demande"))
+        elif wanted < 0.3:
+            reasons.append(("negative", "Loin de votre demande"))
+    implied = implied or []
+    total = len(matched) + len(missing) + len(implied)
     if total == 0:
-        reasons.append(("neutral", "The offer does not name specific skills"))
-    elif not missing:
-        reasons.append(("positive", f"Every skill it asks for is in your CV ({_list(matched)})"))
+        reasons.append(("neutral", "L’offre ne cite aucune compétence précise"))
+    elif not missing and not implied:
+        reasons.append(
+            ("positive", f"Toutes les compétences demandées sont dans votre CV ({_list(matched)})")
+        )
     elif matched:
         reasons.append(
-            ("positive", f"{len(matched)} of {total} skills in your CV: {_list(matched)}")
+            (
+                "positive",
+                f"{len(matched)} des {total} compétences sont dans votre CV : {_list(matched)}",
+            )
         )
-        reasons.append(("negative", f"Not in your CV: {_list(missing)}"))
-    else:
-        reasons.append(("negative", f"None of its skills appear in your CV ({_list(missing)})"))
+        reasons.append(("negative", f"Absent de votre CV : {_list(missing)}"))
+    elif missing:
+        reasons.append(
+            ("negative", f"Aucune de ses compétences n’est dans votre CV ({_list(missing)})")
+        )
+    if implied:
+        # Not written in the CV, but a short step from what it shows.
+        close = _list([f"{item['skill']} (vous citez {item['source']})" for item in implied])
+        reasons.append(
+            ("neutral", f"Pas écrit dans votre CV, mais proche de ce que vous faites : {close}")
+        )
 
     if content >= 0.5:
-        closeness = "Very close" if content >= 0.75 else "Close"
+        closeness = "Très proche" if content >= 0.75 else "Proche"
         basis = (
-            "to your profile in what it describes"
+            "de votre profil par ce qu’elle décrit"
             if semantic_available
-            else "to your CV in vocabulary"
+            else "de votre CV par le vocabulaire"
         )
         reasons.append(("positive", f"{closeness} {basis}"))
     elif content < 0.3:
-        reasons.append(("negative", "Its description has little in common with your profile"))
+        reasons.append(("negative", "Sa description a peu en commun avec votre profil"))
 
     if domain_fit >= 0.5:
-        reasons.append(("positive", f"A {domain} role, like your profile"))
+        reasons.append(("positive", f"Un poste en {domain}, comme votre profil"))
     elif domain_fit < 0.25:
-        reasons.append(("negative", f"Does not read as a {domain} role"))
+        reasons.append(("negative", f"Ne ressemble pas à un poste en {domain}"))
 
     if rerank is not None:
         if rerank >= 0.6:
-            reasons.append(("positive", "Confirmed by a second, closer reading"))
+            reasons.append(("positive", "Confirmé par une seconde lecture, plus attentive"))
         elif rerank < 0.1:
-            reasons.append(("negative", "A second, closer reading found it a weak fit"))
+            reasons.append(("negative", "Une seconde lecture, plus attentive, la juge peu adaptée"))
     if located:
-        reasons.append(("positive", "In your preferred location"))
+        reasons.append(("positive", "À l’endroit que vous cherchez"))
     return [{"tone": tone, "text": text} for tone, text in reasons]
 
 
@@ -161,6 +188,29 @@ def _scale(values: np.ndarray) -> np.ndarray:
 def _min_max(values: np.ndarray) -> np.ndarray:
     low, high = float(values.min()), float(values.max())
     return (values - low) / (high - low) if high > low else np.ones_like(values, dtype=float)
+
+
+_REQUEST_SPLIT_RE = re.compile(r"[,;/]|\bou\b|\bor\b|\bet\b|\band\b")
+# Words of a request that say "I want", not what is wanted.
+_REQUEST_FILLER = frozenset(
+    "plutot trouve trouver moi veux voudrais cherche recherche offre offres liee liees lie lies "
+    "stage stages alternance alternances poste postes domaine autour find looking want jobs job "
+    "offers offer related rather internship internships position positions field around".split()
+)
+
+
+def request_terms(request: str) -> list[str]:
+    """The things a request names ("computer vision", "world models"), filler words removed."""
+    terms = []
+    for part in _REQUEST_SPLIT_RE.split(fold(request)):
+        words = [w for w in tokenize(part) if w not in _REQUEST_FILLER]
+        if words and len(words) <= 4:
+            terms.append(" ".join(words))
+    return list(dict.fromkeys(terms))
+
+
+# Share of a skill credited when the CV does not state it but states one that leads to it.
+IMPLIED_CREDIT = 0.5
 
 
 class InternshipIndex:
@@ -208,10 +258,12 @@ class InternshipIndex:
                 "contract": job.get("contract") or contract_of(job.get("title", "")),
                 "remote": is_remote(job.get("location", ""), job.get("title", "")),
                 "language": language_of(head),
+                "years": years_required(job.get("title", ""), job.get("description", "")),
             }
             for job, head in zip(self.jobs, self._heads, strict=True)
         ]
         self.last_excluded: dict[str, int] = {}
+        self.last_request_terms: list[dict] = []
         self._embeddings = semantic.embed_passages(self._heads) if semantic and documents else None
         self._job_domains = (
             domains.predict_proba(self._heads, self._embeddings)
@@ -254,7 +306,6 @@ class InternshipIndex:
 
             self._plane = project(features)
             self._project = project
-        self._angles = np.arctan2(self._plane[:, 1], self._plane[:, 0]) % (2 * np.pi)
 
     @staticmethod
     def _document(job: dict) -> str:
@@ -280,6 +331,8 @@ class InternshipIndex:
         query_vector: np.ndarray | None = None,
         queries: dict[str, str] | None = None,
         filters: Filters | None = None,
+        request: str = "",
+        request_vector: np.ndarray | None = None,
     ) -> list[Match]:
         """``queries``: profile summary per language (``fr``, ``en``); ``query_vector``: its embedding."""
         if not self.jobs:
@@ -298,21 +351,59 @@ class InternshipIndex:
         w_semantic = w.semantic if use_semantic else 0.0
 
         owned = set(cv_skills)
+        # Skills the CV does not state but that follow from what it states count for half.
+        near = implied_skills(self.skills.canonical(s) for s in cv_skills)
         coverage = np.zeros(len(self.jobs))
         has_skills = np.zeros(len(self.jobs), dtype=bool)
         for i, pairs in enumerate(self._job_skills):
             if pairs:
                 has_skills[i] = True
-                coverage[i] = sum(name in owned for name, _ in pairs) / len(pairs)
+                stated = sum(name in owned for name, _ in pairs)
+                close = sum(name in near and name not in owned for name, _ in pairs)
+                coverage[i] = (stated + IMPLIED_CREDIT * close) / len(pairs)
 
         # An offer whose skills are unknown is credited with the average coverage of the others:
         # not knowing must not rank above a partial match.
         known = coverage[has_skills]
         assumed = float(known.mean()) if known.size else UNKNOWN_COVERAGE
+        # What the candidate asked for ("rather computer vision"): closeness of each offer to
+        # that sentence, by meaning when the model is on, by shared words otherwise.
+        wanted = None
+        if request.strip():
+            if self._embeddings is not None and request_vector is not None:
+                wanted = _min_max(self._embeddings @ request_vector)
+            else:
+                wanted = _scale(
+                    linear_kernel(self._tfidf.transform([request]), self._job_vectors)[0]
+                )
+            # A two-word request is a thin thing to compare by meaning alone. An offer that
+            # names what was asked for is close to it by definition: fully so when its title
+            # does, largely so when only its text does.
+            terms = [
+                re.compile(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])")
+                for term in request_terms(request)
+            ]
+            if terms:
+                named = np.array(
+                    [
+                        1.0
+                        if any(t.search(fold(job.get("title", ""))) for t in terms)
+                        else 0.75
+                        if any(t.search(fold(doc)) for t in terms)
+                        else 0.0
+                        for job, doc in zip(self.jobs, self._documents, strict=True)
+                    ]
+                )
+                wanted = np.maximum(0.8 * wanted, named)
+        w_request = w.request if wanted is not None else 0.0
+
         content = w_text * text + (w_semantic * semantic if use_semantic else 0.0)
         base = (
-            content + w.skills * np.where(has_skills, coverage, assumed) + w.domain * domain_fit
-        ) / (w_text + w_semantic + w.skills + w.domain)
+            content
+            + w.skills * np.where(has_skills, coverage, assumed)
+            + w.domain * domain_fit
+            + (w_request * wanted if wanted is not None else 0.0)
+        ) / (w_text + w_semantic + w.skills + w.domain + w_request)
 
         located = np.array([in_area(job.get("location", ""), location or "") for job in self.jobs])
         base = np.minimum(1.0, base + w.location_bonus * located)
@@ -331,6 +422,22 @@ class InternshipIndex:
         self.last_excluded = excluded
         if not eligible.any():
             return []
+
+        # How many of the offers shown actually name each thing asked for: a ranking by
+        # meaning always has a first, even when nothing fits, and the person should know.
+        self.last_request_terms = [
+            {
+                "term": term,
+                "offers": int(
+                    sum(
+                        bool(re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", fold(doc)))
+                        for doc, ok in zip(self._documents, eligible, strict=True)
+                        if ok
+                    )
+                ),
+            }
+            for term in request_terms(request)
+        ]
 
         ranked = np.argsort(-np.where(eligible, base, -1.0), kind="stable")
         shortlist = ranked[: min(int(eligible.sum()), max(top_k, w.rerank_top_n))]
@@ -361,7 +468,12 @@ class InternshipIndex:
             job = self.jobs[i]
             pairs = self._job_skills[i]
             matched = [label for name, label in pairs if name in owned]
-            missing = [label for name, label in pairs if name not in owned]
+            implied = [
+                {"skill": label, "source": near[name]}
+                for name, label in pairs
+                if name not in owned and name in near
+            ]
+            missing = [label for name, label in pairs if name not in owned and name not in near]
             matches.append(
                 Match(
                     id=str(job.get("id", i)),
@@ -382,12 +494,13 @@ class InternshipIndex:
                         "skills": round(float(coverage[i]), 4) if has_skills[i] else None,
                         "domain": round(float(domain_fit[i]), 4),
                         "rerank": round(float(rerank[k]), 4) if rerank is not None else None,
+                        "request": round(float(wanted[i]), 4) if wanted is not None else None,
                     },
                     matched_skills=matched,
                     missing_skills=missing,
+                    implied_skills=implied,
                     skills_inferred=self._inferred[i],
                     location_match=bool(located[i]),
-                    angle=round(float(self._angles[i]), 4),
                     x=round(float(self._plane[i, 0]), 4),
                     y=round(float(self._plane[i, 1]), 4),
                     offer_domain=DOMAINS[int(np.argmax(self._job_domains[i]))],
@@ -401,6 +514,8 @@ class InternshipIndex:
                         missing=missing,
                         rerank=float(rerank[k]) if rerank is not None else None,
                         located=bool(located[i]),
+                        implied=implied,
+                        wanted=float(wanted[i]) if wanted is not None else None,
                     ),
                 )
             )

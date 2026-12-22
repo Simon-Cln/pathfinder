@@ -1,6 +1,7 @@
 """HTTP API. Run with ``uv run pathfinder-api`` (or ``uvicorn pathfinder.api:app``)."""
 
 import asyncio
+import json
 import logging
 import time
 from contextlib import asynccontextmanager, suppress
@@ -109,7 +110,7 @@ def refresh_offers(request: Request) -> OffersStatus:
     pipeline = _pipeline(request)
     now = time.monotonic()
     if now - request.app.state.last_manual_refresh < MIN_REFRESH_INTERVAL_SECONDS:
-        raise HTTPException(429, "Offers were refreshed less than a minute ago.")
+        raise HTTPException(429, "Les offres ont été actualisées il y a moins d’une minute.")
     request.app.state.last_manual_refresh = now
     pipeline.refresh_offers(force=True)
     return _offers_status(pipeline)
@@ -138,10 +139,10 @@ def recent_offers(
 
 # Synthetic CVs shipped with the project, so the app can be tried without a file at hand.
 SAMPLE_CVS = {
-    "data": "Data & AI student",
-    "cyber": "Cybersecurity student",
-    "software": "Software engineering student",
-    "commercial": "Business student",
+    "data": "Étudiant Data & IA",
+    "cyber": "Étudiant cybersécurité",
+    "software": "Étudiant génie logiciel",
+    "commercial": "Étudiant école de commerce",
 }
 
 
@@ -164,6 +165,21 @@ def analyze(
     top_k: int = Form(default=5, ge=1, le=100),
     strict_location: bool = Form(default=False, description="Only offers in `location`"),
     country: str | None = Form(default=None, max_length=40, description="ISO codes, or `any`"),
+    request_text: str | None = Form(
+        default=None,
+        alias="request",
+        max_length=300,
+        description="What the candidate is looking for, in their own words",
+    ),
+    experience_years: int | None = Form(
+        default=None, ge=0, le=60, description="Years of experience the candidate has"
+    ),
+    profile_overrides: str | None = Form(
+        default=None,
+        alias="profile",
+        max_length=6000,
+        description="JSON: name, headline, education, add_skills, remove_skills, as corrected by the person",
+    ),
     contracts: str | None = Form(
         default=None, max_length=80, description="internship, apprenticeship, student_job, other"
     ),
@@ -173,7 +189,7 @@ def analyze(
         data = file.file.read(settings.max_upload_bytes + 1)
         if len(data) > settings.max_upload_bytes:
             limit = settings.max_upload_bytes // (1024 * 1024)
-            raise HTTPException(413, f"File too large: the limit is {limit} MB.")
+            raise HTTPException(413, f"Fichier trop volumineux : la limite est de {limit} Mo.")
         try:
             raw_text = extract_text(data)
         except ExtractionError as exc:
@@ -181,10 +197,19 @@ def analyze(
         file_name = file.filename or "CV"
     elif text and text.strip():
         if len(text.encode()) > settings.max_upload_bytes:
-            raise HTTPException(413, "Text too large.")
-        raw_text, file_name = text, "Pasted text"
+            raise HTTPException(413, "Texte trop volumineux.")
+        raw_text, file_name = text, "Texte collé"
     else:
-        raise HTTPException(400, "Send a CV file (`file`) or its text (`text`).")
+        raise HTTPException(400, "Envoyez un fichier de CV (`file`) ou son texte (`text`).")
+
+    overrides = None
+    if profile_overrides:
+        try:
+            overrides = json.loads(profile_overrides)
+        except ValueError as exc:
+            raise HTTPException(400, "`profile` doit être un objet JSON.") from exc
+        if not isinstance(overrides, dict):
+            raise HTTPException(400, "`profile` doit être un objet JSON.")
 
     # CV content is personal data: only sizes are logged, and nothing is written to disk.
     analysis = _pipeline(request).analyze(
@@ -194,6 +219,9 @@ def analyze(
         strict_location=strict_location,
         country=country,
         contracts=contracts,
+        request=request_text,
+        overrides=overrides,
+        experience_years=experience_years,
     )
     logger.info(
         "analysis: %d chars, domain=%s, %d matches, %d ms",
@@ -209,6 +237,7 @@ def analyze(
 def cover_letter(request: Request, body: CoverLetterRequest) -> CoverLetterResponse:
     profile = profile_module.Profile(
         name=body.profile.name,
+        headline=body.profile.headline,
         education=body.profile.education,
         skills=body.profile.skills,
         experiences=[profile_module.Entry(e.title, e.details) for e in body.profile.experiences],

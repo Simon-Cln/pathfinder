@@ -23,6 +23,7 @@ class ChecklistItem(BaseModel):
 
 class Profile(BaseModel):
     name: str = ""
+    headline: str = Field(default="", description="Job title written under the name")
     education: str = ""
     skills: list[str] = []
     experiences: list[Entry] = []
@@ -38,6 +39,10 @@ class Breakdown(BaseModel):
     skills: float | None = Field(default=None, description="None when the offer names no skill")
     domain: float
     rerank: float | None = Field(default=None, description="Cross-encoder relevance, if it ran")
+    request: float | None = Field(
+        default=None,
+        description="Closeness to what the candidate asked for; None without a request",
+    )
 
 
 class Reason(BaseModel):
@@ -48,6 +53,11 @@ class Reason(BaseModel):
 class Evidence(BaseModel):
     skill: str
     text: str
+
+
+class ImpliedSkill(BaseModel):
+    skill: str
+    source: str = Field(description="The skill stated in the CV that leads to it")
 
 
 class Match(BaseModel):
@@ -66,16 +76,17 @@ class Match(BaseModel):
     breakdown: Breakdown
     matched_skills: list[str]
     missing_skills: list[str]
+    implied_skills: list[ImpliedSkill] = Field(
+        default=[],
+        description="Asked for, not stated in the CV, but one step from a skill it states; "
+        "each counts for half in the skill coverage",
+    )
     skills_inferred: bool = Field(
         default=False,
         description="True when the offer listed no skills and they were read from its text",
     )
     location_match: bool
     reasons: list[Reason] = []
-    angle: float = Field(
-        default=0.0,
-        description="Direction on the map, in radians: similar offers point the same way",
-    )
     x: float = Field(
         default=0.0,
         description="Position on the map, about -1.25 to 1.25: similar offers are close",
@@ -88,6 +99,9 @@ class Match(BaseModel):
     )
     remote: bool = False
     language: str = Field(default="", description="Language the offer is written in: fr, en, de")
+    years: int | None = Field(
+        default=None, description="Years of experience the offer asks for, when it says"
+    )
     evidence: list[Evidence] = Field(
         default=[], description="Lines of the CV that show a skill the offer asks for"
     )
@@ -102,6 +116,7 @@ class RankingWeights(BaseModel):
     domain: float
     rerank: float
     location_bonus: float
+    request: float = Field(default=0.0, description="Weight of the candidate's own request")
     assumed_coverage: float = Field(
         description="Skill coverage credited to an offer that names no skill"
     )
@@ -117,6 +132,11 @@ class Shortlist(BaseModel):
 
     threshold: float
     size: int
+
+
+class RequestTerm(BaseModel):
+    term: str
+    offers: int
 
 
 class AnalyzeResponse(BaseModel):
@@ -135,10 +155,14 @@ class AnalyzeResponse(BaseModel):
     offers_total: int = Field(default=0, description="Offers in the catalogue, before filtering")
     excluded: dict[str, int] = Field(
         default={},
-        description="Offers left out, by the first constraint they fail: contract, country, "
-        "place, language, age",
+        description="Offers left out, by the first constraint they fail: contract, seniority, "
+        "country, place, language, age",
     )
     shortlist: Shortlist
+    request: str = Field(default="", description="What the candidate asked for, as it was used")
+    request_terms: list[RequestTerm] = Field(
+        default=[], description="The things the request names, and how many offers name each"
+    )
 
 
 class CoverLetterRequest(BaseModel):

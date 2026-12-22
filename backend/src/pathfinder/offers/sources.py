@@ -111,6 +111,11 @@ ADZUNA_QUERIES = (
     "alternance data",
     "alternance cybersécurité",
     "alternance développeur",
+    # First jobs and international volunteering, for people who are past internships.
+    "VIE data",
+    "VIE ingénieur informatique",
+    "data scientist junior",
+    "développeur junior",
 )
 
 
@@ -163,7 +168,7 @@ class AdzunaSource:
     per_query: int = 50
     max_days_old: int = 45
     budget: CallBudget | None = None
-    # Seconds between two calls: 8 calls then take about 20 s and stay far under 25 a minute.
+    # Seconds between two calls: 12 calls then take about 30 s and stay far under 25 a minute.
     pause: float = 2.5
     name: str = "Adzuna"
 
@@ -191,8 +196,9 @@ class AdzunaSource:
             response.raise_for_status()
             for item in response.json().get("results", []):
                 title = item.get("title", "")
+                # Every kind of contract is kept: which ones are shown is each person's choice.
                 hint = f"{item.get('contract_type', '')} {item.get('contract_time', '')}"
-                if not is_student_contract(title, hint):
+                if not title:
                     continue
                 offers.append(
                     make_offer(
