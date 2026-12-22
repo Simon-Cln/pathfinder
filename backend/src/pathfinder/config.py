@@ -34,7 +34,9 @@ class Settings(BaseSettings):
     embedding_model: str = "intfloat/multilingual-e5-small"
     reranker_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
     rerank: bool = True
-    rerank_top_n: int = 20
+    # Offers read by the re-ranker, and the most a client can ask for: each carries all its
+    # signals, so a client can re-weight the ranking without another request.
+    rerank_top_n: int = 100
     weight_rerank: float = 0.3
 
     # Votes of the three domain classifiers (0 disables one).

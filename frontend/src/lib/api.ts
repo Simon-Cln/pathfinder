@@ -1,8 +1,8 @@
 import type { Analysis, Match, OfferSummary, Profile, UserSettings } from './types';
 
 const BASE = '/api/backend';
-/** How many ranked offers the workspace asks for (the API re-ranks at most this many). */
-export const RANKED_OFFERS = 20;
+/** How many offers the interface asks for: all of them carry every signal, so it can re-weight them. */
+export const RANKED_OFFERS = 100;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.txt'];
 

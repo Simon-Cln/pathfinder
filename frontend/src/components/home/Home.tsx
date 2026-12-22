@@ -1,82 +1,75 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { AlertIcon, DocumentIcon, UploadIcon } from '@/components/icons';
+import { type RefObject, useState } from 'react';
+import IsoCv from '@/components/home/IsoCv';
+import { AlertIcon, ArrowIcon } from '@/components/icons';
+import Logo from '@/components/Logo';
 import type { ServiceState } from '@/hooks/useService';
-import { ACCEPTED_EXTENSIONS } from '@/lib/api';
 import { daysAgo } from '@/lib/format';
-import type { OfferSummary } from '@/lib/types';
 
 interface HomeProps {
   service: ServiceState;
   /** File being analysed, when a request is running. */
   analysing: string | null;
   error: string | null;
+  /** The page's file input, shared with the top bar and the command menu. */
+  fileInput: RefObject<HTMLInputElement | null>;
   onFile: (file: File) => void;
 }
 
-const STEPS = [
-  { title: 'Read', text: 'PDF, DOCX or text, parsed in memory. Nothing is stored, nothing leaves this machine.' },
-  { title: 'Understand', text: 'Skills, degree and field are extracted; several models vote on your domain.' },
-  { title: 'Rank', text: 'Each offer is scored on meaning, skills and domain, then re-read against your profile.' },
-];
+const REPOSITORY = 'https://github.com/Simon-Cln/PATHFINDER.ai';
 
-function Ticker({ offers, live }: { offers: OfferSummary[]; live: boolean }) {
-  if (offers.length === 0) return null;
-  // The list is rendered twice so the strip can loop without a gap.
-  const loop = [...offers, ...offers];
-  return (
-    <section className="ticker" aria-label="Latest offers">
-      <p className="ticker-label">
-        <span className={live ? 'live-dot' : 'live-dot live-dot-off'} />
-        {live ? 'Latest offers' : 'Demo catalogue'}
-      </p>
-      <div className="ticker-viewport">
-        <ul className="ticker-track">
-          {loop.map((offer, index) => (
-            <li key={`${offer.id}-${index}`} aria-hidden={index >= offers.length}>
-              <span className="ticker-title">{offer.title}</span>
-              <span className="ticker-meta">
-                {[offer.company, offer.location, daysAgo(offer.posted_at)].filter(Boolean).join(' · ')}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-export default function Home({ service, analysing, error, onFile }: HomeProps) {
-  const input = useRef<HTMLInputElement>(null);
+export default function Home({ service, analysing, error, fileInput, onFile }: HomeProps) {
   const [dragging, setDragging] = useState(false);
-  const offline = service.health === null;
-  const count = service.health?.offers.count;
+  const { health, samples, recent } = service;
+  const offline = health === null;
+  const count = health?.offers.count;
+  const live = health?.offers.live ?? false;
+  const choose = () => fileInput.current?.click();
 
   return (
     <main className="home">
-      <div className="home-grid" aria-hidden="true" />
+      {/* First screen: the one thing to do here, and what it does. */}
       <section className="hero">
-        <p className="eyebrow">Internship matching for EFREI students</p>
-        <h1 className="display">
-          Find the internships that fit you.
-          <span> See exactly why each one does.</span>
-        </h1>
+        <div className="hero-copy">
+          <h1 className="display">
+            Find where
+            <br />
+            you fit.
+          </h1>
+          <p className="lead">
+            Drop your CV. It is read, set against {count ? `${count} ` : ''}internship offers, and you see which ones fit
+            you and why.
+          </p>
 
-        {analysing ? (
-          <div className="dropzone dropzone-busy" role="status">
-            <span className="dropzone-icon">
-              <DocumentIcon className="h-5 w-5" />
-            </span>
-            <p className="dropzone-title">{analysing}</p>
-            <p className="dropzone-hint">
-              Reading your CV and ranking {count ? `${count} offers` : 'the offers'}…
-            </p>
-            <span className="indeterminate" aria-hidden="true" />
-          </div>
-        ) : (
-          <div
-            className={dragging ? 'dropzone dropzone-active' : 'dropzone'}
+          {samples.length > 0 && (
+            <div className="samples">
+              <p>No CV at hand? Try one of these.</p>
+              <ol>
+                {samples.map((sample, index) => (
+                  <li key={sample.id}>
+                    <button
+                      type="button"
+                      disabled={analysing !== null}
+                      onClick={() => onFile(new File([sample.text], `sample-${sample.id}.txt`, { type: 'text/plain' }))}
+                    >
+                      <span className="numeric">0{index + 1}</span>
+                      {sample.label}
+                      <ArrowIcon className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+
+        <div className="hero-drop">
+          <button
+            type="button"
+            className={dragging ? 'drop drop-active' : 'drop'}
+            disabled={analysing !== null}
+            onClick={choose}
             onDragOver={(event) => {
               event.preventDefault();
               setDragging(true);
@@ -89,71 +82,84 @@ export default function Home({ service, analysing, error, onFile }: HomeProps) {
               if (file) onFile(file);
             }}
           >
-            <input
-              ref={input}
-              type="file"
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden="true"
-              accept={ACCEPTED_EXTENSIONS.join(',')}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file) onFile(file);
-              }}
-            />
-            <span className="dropzone-icon">
-              <UploadIcon className="h-5 w-5" />
+            <IsoCv busy={analysing !== null} />
+            <span className="drop-caption" role={analysing ? 'status' : undefined}>
+              {analysing ? (
+                <>
+                  <span className="drop-title">{analysing}</span>
+                  <span>Reading your CV and ranking {count ? `${count} offers` : 'the offers'}…</span>
+                </>
+              ) : (
+                <>
+                  <span className="drop-title">
+                    Drop your CV here, or choose a file
+                    <ArrowIcon className="h-5 w-5" />
+                  </span>
+                  <span>PDF, DOCX or TXT, up to 5 MB. Read in memory, never stored.</span>
+                </>
+              )}
             </span>
-            <p className="dropzone-title">Drop your CV here</p>
-            <p className="dropzone-hint">PDF, DOCX or TXT · 5 MB max</p>
-            <button type="button" className="button" onClick={() => input.current?.click()}>
-              Choose a file
-            </button>
-          </div>
-        )}
+          </button>
 
-        {error && !analysing && (
-          <p className="alert" role="alert">
-            <AlertIcon className="h-4 w-4 shrink-0" />
-            {error}
-          </p>
-        )}
-        {offline && !error && (
-          <p className="alert" role="alert">
-            <AlertIcon className="h-4 w-4 shrink-0" />
-            The analysis service is not reachable. Start it with <code>make dev</code>, then reload.
-          </p>
-        )}
-
-        {service.samples.length > 0 && !analysing && (
-          <div className="samples">
-            <span>No CV at hand? Try</span>
-            {service.samples.map((sample) => (
-              <button
-                key={sample.id}
-                type="button"
-                className="chip"
-                onClick={() => onFile(new File([sample.text], `sample-${sample.id}.txt`, { type: 'text/plain' }))}
-              >
-                {sample.label}
-              </button>
-            ))}
-          </div>
-        )}
+          {(error || offline) && !analysing && (
+            <p className="alert" role="alert">
+              <AlertIcon className="h-4 w-4 shrink-0" />
+              {error ?? (
+                <>
+                  The analysis service is not reachable. Start it with <code>make dev</code>, then reload.
+                </>
+              )}
+            </p>
+          )}
+        </div>
       </section>
 
-      <ol className="steps">
-        {STEPS.map((step, index) => (
-          <li key={step.title}>
-            <span className="numeric">0{index + 1}</span>
-            <h2>{step.title}</h2>
-            <p>{step.text}</p>
-          </li>
-        ))}
-      </ol>
+      {recent.length > 0 && (
+        <section className="band" id="offers">
+          <div className="band-head">
+            <h2 className="headline">{live ? 'Posted lately' : 'Demo catalogue'}</h2>
+            <p className="band-note">
+              {live
+                ? `${count ?? recent.length} current postings, fetched from the sources switched on in the settings.`
+                : 'Example offers shipped with the project. Switch a live source on in the settings to get current postings.'}
+            </p>
+          </div>
+          <ul className="offer-table">
+            {recent.slice(0, 7).map((offer) => (
+              <li key={offer.id}>
+                <span className="offer-table-title">{offer.title}</span>
+                <span>{offer.company}</span>
+                <span>{offer.location}</span>
+                <span className="numeric">{daysAgo(offer.posted_at) || '–'}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <Ticker offers={service.recent} live={service.health?.offers.live ?? false} />
+      <section className="band about" id="about">
+        <h2 className="headline">About this project</h2>
+        <div className="about-body">
+          <p>
+            PathFinder is a student project from EFREI. Its tokenizer and its small transformer are written from
+            scratch; two compact pretrained models add meaning-based matching. Everything runs on the machine that
+            hosts it.
+          </p>
+          <p>
+            Scores are a reading aid, not a verdict: the models were trained on synthetic CVs, and no benchmark judged
+            by people exists yet. Each score comes with the reasons behind it so you can disagree with it.
+          </p>
+          <a className="arrow-link" href={REPOSITORY} target="_blank" rel="noopener noreferrer">
+            Source code and measurements
+            <ArrowIcon className="h-4 w-4" />
+          </a>
+        </div>
+      </section>
+
+      <footer className="foot">
+        <Logo className="logo-large" />
+        <p>Built for EFREI students.</p>
+      </footer>
     </main>
   );
 }

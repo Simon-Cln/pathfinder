@@ -44,6 +44,8 @@ class Analysis:
     cv_text: str
     processing_ms: int
     offers_ranked: int = 0
+    weights: dict | None = None
+    origin: dict | None = None
 
 
 def domain_weights(settings: Settings) -> dict[str, float]:
@@ -172,7 +174,20 @@ class Pipeline:
             message = f"Your CV matches the {domain.domain} domain."
         elapsed = round((time.perf_counter() - started) * 1000)
         ranked = len(index) if domain.domain != "Other" else 0
-        return Analysis(domain, profile, matches, message, text, elapsed, ranked)
+        w = index.weights
+        weights = {
+            "text": w.text,
+            "semantic": w.semantic,
+            "skills": w.skills,
+            "domain": w.domain,
+            "rerank": w.rerank if self.semantic and self.semantic.reranker else 0.0,
+            "location_bonus": w.location_bonus,
+            "assumed_coverage": getattr(index, "last_assumed_coverage", 0.25),
+        }
+        x, y = getattr(index, "last_origin", (0.0, 0.0)) if matches else (0.0, 0.0)
+        return Analysis(
+            domain, profile, matches, message, text, elapsed, ranked, weights, {"x": x, "y": y}
+        )
 
 
 __all__ = ["DOMAINS", "Analysis", "Pipeline", "build_domain_classifier", "profile_queries"]

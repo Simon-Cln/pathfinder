@@ -124,3 +124,42 @@ def test_reasons_put_the_score_into_words(pipeline):
         located=False,
     )
     assert [r["tone"] for r in weak] == ["neutral", "negative", "negative", "negative"]
+
+
+def test_a_client_can_recompute_scores_from_the_breakdown(pipeline, sample_cv):
+    """The interface re-weights the ranking itself: the formula and the data must agree."""
+    analysis = pipeline.analyze(sample_cv("software"), top_k=40)
+    w = analysis.weights
+    assert len(analysis.matches) == 40
+    for match in analysis.matches:
+        b = match.breakdown
+        has_semantic = b["semantic"] is not None
+        w_text = w["text"] if has_semantic else w["text"] + w["semantic"]
+        w_semantic = w["semantic"] if has_semantic else 0.0
+        coverage = b["skills"] if b["skills"] is not None else w["assumed_coverage"]
+        total = w_text + w_semantic + w["skills"] + w["domain"]
+        base = (
+            w_text * b["text"]
+            + w_semantic * (b["semantic"] or 0)
+            + w["skills"] * coverage
+            + w["domain"] * b["domain"]
+        ) / total
+        if b["rerank"] is not None:
+            base = (1 - w["rerank"]) * base + w["rerank"] * b["rerank"]
+        assert match.score == pytest.approx(base, abs=2e-3)
+
+
+def test_offers_get_a_direction_and_a_domain(pipeline, sample_cv):
+    import math
+
+    matches = pipeline.analyze(sample_cv("data"), top_k=30).matches
+    assert all(0 <= m.angle < 2 * math.pi for m in matches)
+    assert len({round(m.angle, 2) for m in matches}) > 10  # spread around the circle
+    assert {m.offer_domain for m in matches} <= {"Data", "Cyber", "Software", "Other"}
+
+
+def test_offers_and_candidate_share_a_map(pipeline, sample_cv):
+    analysis = pipeline.analyze(sample_cv("data"), top_k=40)
+    assert all(-1.26 <= m.x <= 1.26 and -1.26 <= m.y <= 1.26 for m in analysis.matches)
+    assert len({(round(m.x, 1), round(m.y, 1)) for m in analysis.matches}) > 8  # spread out
+    assert -1.26 <= analysis.origin["x"] <= 1.26 and -1.26 <= analysis.origin["y"] <= 1.26

@@ -1,11 +1,10 @@
-import { GeistMono } from 'geist/font/mono';
-import { GeistSans } from 'geist/font/sans';
+import '@fontsource-variable/instrument-sans';
 import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'PathFinder – Find your internship',
-  description: 'Upload your CV, get ranked internship offers and a tailored cover letter template.',
+  title: 'PathFinder – Find where you fit',
+  description: 'Drop your CV, see the internships that fit you and exactly why.',
 };
 
 // Applied before first paint, so a saved or system dark theme never flashes light.
@@ -13,7 +12,7 @@ const themeScript = `try{var t=localStorage.getItem('pathfinder:theme');if(!t){t
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

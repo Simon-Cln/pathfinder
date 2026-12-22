@@ -67,6 +67,35 @@ class Match(BaseModel):
     )
     location_match: bool
     reasons: list[Reason] = []
+    angle: float = Field(
+        default=0.0,
+        description="Direction on the map, in radians: similar offers point the same way",
+    )
+    x: float = Field(
+        default=0.0,
+        description="Position on the map, about -1.25 to 1.25: similar offers are close",
+    )
+    y: float = 0.0
+    offer_domain: str = ""
+
+
+class RankingWeights(BaseModel):
+    """Everything a client needs to recompute a score from a match's breakdown."""
+
+    text: float
+    semantic: float
+    skills: float
+    domain: float
+    rerank: float
+    location_bonus: float
+    assumed_coverage: float = Field(
+        description="Skill coverage credited to an offer that names no skill"
+    )
+
+
+class Point(BaseModel):
+    x: float
+    y: float
 
 
 class AnalyzeResponse(BaseModel):
@@ -80,6 +109,8 @@ class AnalyzeResponse(BaseModel):
     offers_ranked: int = Field(
         description="Offers scored for this CV (0 for a non-technical profile)"
     )
+    weights: RankingWeights
+    origin: Point = Field(description="Where the candidate stands on the map of offers")
 
 
 class CoverLetterRequest(BaseModel):

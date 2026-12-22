@@ -1,6 +1,6 @@
 # 004 – Workspace interface
 
-Status: implemented (v0.4) · Owner: frontend · Replaces the interface of spec 002
+Status: implemented (v0.4); since spec 005 it is the layout shown under 1024 px · Owner: frontend · Replaces the interface of spec 002
 
 ## Problem
 

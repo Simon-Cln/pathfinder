@@ -161,7 +161,7 @@ def analyze(
     file: UploadFile | None = File(default=None, description="CV as PDF, DOCX or TXT"),
     text: str | None = Form(default=None, description="CV pasted as plain text"),
     location: str | None = Form(default=None, max_length=120),
-    top_k: int = Form(default=5, ge=1, le=20),
+    top_k: int = Form(default=5, ge=1, le=100),
 ) -> AnalyzeResponse:
     settings = get_settings()
     if file is not None:

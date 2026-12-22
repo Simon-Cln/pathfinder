@@ -72,6 +72,25 @@ export interface Match {
   location_match: boolean;
   /** The score put into words: what speaks for the offer and against it. */
   reasons: Reason[];
+  /** Direction on the map, in radians: offers with similar content point the same way. */
+  angle: number;
+  /** Position on the map (about -1.25 to 1.25): offers with similar content are close. */
+  x: number;
+  y: number;
+  /** The offer's own most likely field. */
+  offer_domain: Domain;
+}
+
+/** Everything needed to recompute a score from a match's breakdown (see lib/scoring.ts). */
+export interface RankingWeights {
+  text: number;
+  semantic: number;
+  skills: number;
+  domain: number;
+  rerank: number;
+  location_bonus: number;
+  /** Skill coverage credited to an offer that names no skill. */
+  assumed_coverage: number;
 }
 
 export interface Analysis {
@@ -84,6 +103,9 @@ export interface Analysis {
   processing_ms: number;
   /** Offers scored for this CV (0 for a non-technical profile). */
   offers_ranked: number;
+  weights: RankingWeights;
+  /** Where the candidate stands on the map of offers. */
+  origin: { x: number; y: number };
 }
 
 export interface UserSettings {

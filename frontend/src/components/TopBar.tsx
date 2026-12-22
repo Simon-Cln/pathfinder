@@ -1,46 +1,40 @@
-import { PlusIcon, RefreshIcon, SearchIcon, SettingsIcon, SparkIcon } from '@/components/icons';
+import { ArrowIcon, RefreshIcon, SearchIcon, SettingsIcon } from '@/components/icons';
+import Logo from '@/components/Logo';
 import ThemeToggle from '@/components/ThemeToggle';
 import type { ServiceState } from '@/hooks/useService';
 import { timeAgo } from '@/lib/format';
 
 interface TopBarProps {
   service: ServiceState;
-  /** Shown once an analysis is open. */
-  onNewAnalysis?: () => void;
+  /** `home`: page links and the main call to action. `app`: offer status and "New CV". */
+  mode: 'home' | 'app';
+  /** Home: opens the file picker. App: closes the analysis. */
+  onPrimary: () => void;
   onOpenPalette: () => void;
   onOpenSettings: () => void;
 }
 
 function OffersStatus({ service }: { service: ServiceState }) {
   const { health } = service;
-  if (health === undefined) {
-    return (
-      <span className="status">
-        <span className="status-dot" />
-        Connecting…
-      </span>
-    );
-  }
+  if (health === undefined) return <span className="nav-status">Connecting…</span>;
   if (health === null) {
     return (
-      <span className="status status-offline" role="status">
-        <span className="status-dot" />
-        Analysis service offline
+      <span className="nav-status nav-status-offline" role="status">
+        Service offline
       </span>
     );
   }
   const { offers } = health;
   return (
-    <span className="status status-online">
-      <span className="status-dot" />
-      <span className="numeric">{offers.count}</span>
-      {offers.live ? (
+    <span className="nav-status">
+      <span className={offers.live ? 'live-mark' : 'live-mark live-mark-off'} />
+      <span className="numeric">{offers.count}</span> {offers.live ? 'live offers' : 'demo offers'}
+      {offers.live && (
         <>
-          <span>live offers</span>
-          <span className="status-detail">· updated {timeAgo(offers.updated_at)}</span>
+          <span className="nav-status-detail">· {timeAgo(offers.updated_at)}</span>
           <button
             type="button"
-            className="icon-button icon-button-small"
+            className="icon-button"
             aria-label="Fetch the offers again"
             title="Fetch the offers again"
             disabled={service.refreshing}
@@ -49,42 +43,40 @@ function OffersStatus({ service }: { service: ServiceState }) {
             <RefreshIcon className={`h-3.5 w-3.5 ${service.refreshing ? 'animate-spin' : ''}`} />
           </button>
         </>
-      ) : (
-        <span>
-          offers <span className="status-detail">· demo catalogue, not live</span>
-        </span>
       )}
     </span>
   );
 }
 
-export default function TopBar({ service, onNewAnalysis, onOpenPalette, onOpenSettings }: TopBarProps) {
+export default function TopBar({ service, mode, onPrimary, onOpenPalette, onOpenSettings }: TopBarProps) {
   return (
     <header className="topbar">
-      <div className="brand">
-        <span className="brand-mark">
-          <SparkIcon className="h-3.5 w-3.5" />
-        </span>
-        PathFinder
-      </div>
-      <OffersStatus service={service} />
-      <div className="topbar-actions">
-        {onNewAnalysis && (
-          <button type="button" className="ghost-button" onClick={onNewAnalysis}>
-            <PlusIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">New CV</span>
-          </button>
+      <Logo />
+      <nav className="nav" aria-label="Main">
+        {mode === 'home' ? (
+          <>
+            <a href="#offers" className="nav-link">
+              Offers
+            </a>
+            <a href="#about" className="nav-link">
+              About
+            </a>
+          </>
+        ) : (
+          <OffersStatus service={service} />
         )}
-        <button type="button" className="palette-trigger" onClick={onOpenPalette} aria-label="Open the command menu">
+        <button type="button" className="icon-button" onClick={onOpenPalette} aria-label="Open the command menu" title="Commands (⌘K)">
           <SearchIcon className="h-4 w-4" />
-          <span className="hidden md:inline">Search actions</span>
-          <kbd>⌘K</kbd>
         </button>
         <button type="button" className="icon-button" aria-label="Settings" title="Settings" onClick={onOpenSettings}>
           <SettingsIcon className="h-4 w-4" />
         </button>
         <ThemeToggle />
-      </div>
+        <button type="button" className="nav-cta" onClick={onPrimary}>
+          {mode === 'home' ? 'Analyse my CV' : 'New CV'}
+          <ArrowIcon className="h-4 w-4" />
+        </button>
+      </nav>
     </header>
   );
 }

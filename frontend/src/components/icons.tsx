@@ -179,3 +179,30 @@ export const PlusIcon = (props: IconProps) => (
     <path d="M12 5v14M5 12h14" />
   </Outline>
 );
+
+export const SlidersIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <path d="M6 4v6m0 4v6M12 4v2m0 4v10M18 4v10m0 4v2M4 12h4m2-4h4m2 8h4" />
+  </Outline>
+);
+
+export const TargetIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+  </Outline>
+);
+
+export const ListIcon = (props: IconProps) => (
+  <Outline {...props}>
+    <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+  </Outline>
+);
+
+/** Corner arrow used on calls to action. */
+export const ArrowIcon = (props: IconProps) => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden="true" {...props}>
+    <path d="M4 4v8h11m0 0l-4-4m4 4l-4 4" strokeLinecap="square" />
+  </svg>
+);

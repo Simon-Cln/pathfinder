@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from rank_bm25 import BM25Okapi
+from sklearn.decomposition import PCA, TruncatedSVD
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import linear_kernel
 
@@ -48,7 +49,7 @@ class Weights:
     domain: float = 0.20
     location_bonus: float = 0.05
     rerank: float = 0.3
-    rerank_top_n: int = 20
+    rerank_top_n: int = 100
 
 
 @dataclass
@@ -71,6 +72,12 @@ class Match:
     skills_inferred: bool = False
     location_match: bool = False
     reasons: list[dict[str, str]] = field(default_factory=list)
+    # Where the offer sits around the candidate on the map: offers with similar content
+    # share a direction (radians), and the distance is the score.
+    angle: float = 0.0
+    x: float = 0.0
+    y: float = 0.0
+    offer_domain: str = ""
 
 
 def _list(items: list[str], limit: int = 3) -> str:
@@ -187,6 +194,43 @@ class InternshipIndex:
             if documents
             else np.zeros((0, len(DOMAINS)))
         )
+        self._layout()
+        self.last_origin = (0.0, 0.0)
+
+    def _layout(self) -> None:
+        """Places every offer on a plane, from the two main axes of variation of the catalogue.
+
+        Offers that talk about the same things end up near each other. It is a layout aid, not
+        a measurement: two dimensions cannot hold everything the embeddings know.
+        """
+        count = len(self.jobs)
+        self._project = None
+        if count < 3:
+            turn = np.linspace(0, 2 * np.pi, count, endpoint=False)
+            self._plane = np.stack([np.cos(turn), np.sin(turn)], axis=1) * 0.6
+        else:
+            features = self._embeddings if self._embeddings is not None else self._job_vectors
+            reducer = PCA if self._embeddings is not None else TruncatedSVD
+            model = reducer(n_components=2, random_state=13).fit(features)
+            raw = model.transform(features)
+            centre = raw.mean(axis=0)
+            scale = float(np.quantile(np.abs(raw - centre), 0.95)) or 1.0
+            # Half true distance, half rank: offers keep their neighbours, yet the map is
+            # used edge to edge instead of leaving most of them in one heap at the centre.
+            ordered = np.sort(raw, axis=0)
+            even = np.linspace(-1.0, 1.0, count)
+
+            def project(rows) -> np.ndarray:
+                values = model.transform(rows)
+                true = np.clip((values - centre) / scale, -1.25, 1.25)
+                rank = np.stack(
+                    [np.interp(values[:, k], ordered[:, k], even) for k in range(2)], axis=1
+                )
+                return 0.4 * true + 0.6 * rank
+
+            self._plane = project(features)
+            self._project = project
+        self._angles = np.arctan2(self._plane[:, 1], self._plane[:, 0]) % (2 * np.pi)
 
     @staticmethod
     def _document(job: dict) -> str:
@@ -257,6 +301,16 @@ class InternshipIndex:
         shortlist = np.argsort(-base, kind="stable")[: max(top_k, w.rerank_top_n)]
         rerank = None
         final = base.copy()
+        self.last_assumed_coverage = assumed
+        # Where the candidate stands on the same plane as the offers.
+        if self._project is None:
+            self.last_origin = (0.0, 0.0)
+        elif self._embeddings is None:
+            origin = self._project(self._tfidf.transform([cv_text]))[0]
+            self.last_origin = (round(float(origin[0]), 4), round(float(origin[1]), 4))
+        elif query_vector is not None:
+            origin = self._project(query_vector[None, :])[0]
+            self.last_origin = (round(float(origin[0]), 4), round(float(origin[1]), 4))
         if use_semantic and queries and w.rerank > 0:
             pairs = [
                 (queries.get(self._languages[i], queries["en"]), self._heads[i]) for i in shortlist
@@ -298,6 +352,10 @@ class InternshipIndex:
                     missing_skills=missing,
                     skills_inferred=self._inferred[i],
                     location_match=bool(located[i]),
+                    angle=round(float(self._angles[i]), 4),
+                    x=round(float(self._plane[i, 0]), 4),
+                    y=round(float(self._plane[i, 1]), 4),
+                    offer_domain=DOMAINS[int(np.argmax(self._job_domains[i]))],
                     reasons=explain(
                         domain=domain,
                         content=float(semantic[i] if use_semantic else text[i]),

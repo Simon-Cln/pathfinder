@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CommandPalette, { type Command } from '@/components/CommandPalette';
+import Desk from '@/components/desk/Desk';
 import Home from '@/components/home/Home';
 import {
   BoltIcon,
@@ -18,10 +19,12 @@ import { toggleTheme } from '@/components/ThemeToggle';
 import TopBar from '@/components/TopBar';
 import type { DetailTab } from '@/components/workspace/OfferDetail';
 import Workspace from '@/components/workspace/Workspace';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useService } from '@/hooks/useService';
 import { useSettings } from '@/hooks/useSettings';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { ACCEPTED_EXTENSIONS } from '@/lib/api';
+import { defaultMix, type Mix, rescore } from '@/lib/scoring';
 
 export default function Page() {
   const [settings, saveSettings] = useSettings();
@@ -32,8 +35,24 @@ export default function Page() {
   const [tab, setTab] = useState<DetailTab>('match');
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const { analysis, phase, selectedId, analyze, writeLetter, select, reset } = workspace;
+  const { analysis: rawAnalysis, phase, selectedId, analyze, writeLetter, select, reset } = workspace;
+  // Wide screens get the map and its floating windows; narrow ones the list-and-detail layout.
+  const wide = useMediaQuery('(min-width: 1024px)');
+
+  // The mix set on the faders, kept only for the analysis it was set on.
+  const [mixState, setMixState] = useState<{ analysis: unknown; mix: Mix } | null>(null);
+  const baseMix = useMemo(() => (rawAnalysis ? defaultMix(rawAnalysis.weights) : null), [rawAnalysis]);
+  const mix = mixState && mixState.analysis === rawAnalysis ? mixState.mix : baseMix;
+  // Every screen reads the offers re-scored under the current mix, best first.
+  const analysis = useMemo(
+    () =>
+      rawAnalysis && mix
+        ? { ...rawAnalysis, matches: rescore(rawAnalysis.matches, mix, rawAnalysis.weights) }
+        : rawAnalysis,
+    [rawAnalysis, mix],
+  );
   const selected = analysis?.matches.find((match) => match.id === selectedId) ?? null;
+  const inWorkspace = Boolean(analysis && phase === 'workspace');
 
   // ⌘K / Ctrl+K opens the command menu from anywhere.
   useEffect(() => {
@@ -132,10 +151,11 @@ export default function Page() {
   }, [selected, analysis, samples, health, refresh, analyze, writeLetter, reset]);
 
   return (
-    <div className="app">
+    <div className={inWorkspace && wide ? 'app app-desk' : 'app'}>
       <TopBar
         service={service}
-        onNewAnalysis={analysis ? reset : undefined}
+        mode={inWorkspace ? 'app' : 'home'}
+        onPrimary={inWorkspace ? reset : () => fileInput.current?.click()}
         onOpenPalette={() => setPaletteOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
@@ -155,26 +175,47 @@ export default function Page() {
         }}
       />
 
-      {analysis && phase === 'workspace' ? (
-        <Workspace
-          analysis={analysis}
-          selectedId={selectedId}
-          letters={workspace.letters}
-          tab={tab}
-          error={workspace.error}
-          onSelect={(id) => {
-            select(id);
-            setTab('match');
-          }}
-          onTab={setTab}
-          onWriteLetter={(match) => void writeLetter(match)}
-          onNewAnalysis={reset}
-        />
+      {analysis && mix && baseMix && phase === 'workspace' ? (
+        wide ? (
+          <Desk
+            analysis={analysis}
+            selectedId={selectedId}
+            letters={workspace.letters}
+            tab={tab}
+            mix={mix}
+            defaultMix={baseMix}
+            error={workspace.error}
+            onMix={(next) => setMixState({ analysis: rawAnalysis, mix: next })}
+            onSelect={(id) => {
+              select(id);
+              setTab('match');
+            }}
+            onTab={setTab}
+            onWriteLetter={(match) => void writeLetter(match)}
+            onNewAnalysis={reset}
+          />
+        ) : (
+          <Workspace
+            analysis={analysis}
+            selectedId={selectedId}
+            letters={workspace.letters}
+            tab={tab}
+            error={workspace.error}
+            onSelect={(id) => {
+              select(id);
+              setTab('match');
+            }}
+            onTab={setTab}
+            onWriteLetter={(match) => void writeLetter(match)}
+            onNewAnalysis={reset}
+          />
+        )
       ) : (
         <Home
           service={service}
           analysing={phase === 'analyzing' ? workspace.fileName : null}
           error={workspace.error}
+          fileInput={fileInput}
           onFile={(file) => void analyze(file)}
         />
       )}

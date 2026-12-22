@@ -6,7 +6,7 @@
 > Upload a résumé, get ranked offers with the reasons behind each score, and a cover-letter
 > template built from what the CV actually says.
 
-_The recording above shows v0.1. The interface has since been rebuilt (home screen, three-pane workspace, command menu): see `specs/004-workspace-ui/`._
+_The recording above shows v0.1. The interface has since been rebuilt twice: see `specs/004-workspace-ui/` and `specs/005-orbit-desk/`._
 
 ## What it does
 
@@ -60,8 +60,11 @@ make install      # backend: uv sync · frontend: npm ci
 make dev          # API on http://127.0.0.1:8000, app on http://localhost:3000
 ```
 
-Open http://localhost:3000 and click one of the sample CVs, or drop your own. In the workspace,
-`J`/`K` move through offers, `L` writes a cover letter and `⌘K` lists every action.
+Open http://localhost:3000 and click one of the sample CVs, or drop your own. You land on a map:
+you are at the centre, each offer is a point, and the closer it is the better it matches. Move
+the faders of the mixer to change what counts and watch the offers re-rank. `J`/`K` step through
+offers, `L` writes a cover letter and `⌘K` lists every action. On a narrow screen the same data
+is shown as a list and a detail view.
 The trained in-house models are in the repository; the two pretrained models (about 1 GB)
 are downloaded on the first start.
 
@@ -113,7 +116,9 @@ curl -F "file=@backend/data/samples/data.txt" -F "location=Paris" \
 Every score in a response is a float between 0 and 1; each match carries its `breakdown`
 (`text`, `semantic`, `skills`, `domain`, `rerank` – `null` for a signal that could not be
 computed), `matched_skills`, `missing_skills`, `reasons` (the score put into sentences, for and against),
-and the `url` of the posting when known.
+its position on the map (`x`, `y`) and the `url` of the posting when known; `origin` is where the
+candidate stands on that map. The response also gives the
+`weights` used, so a client can recompute any score under other weights.
 
 ## Results
 
@@ -138,7 +143,8 @@ Measured with `make evaluate` (seed 13). Read the caveats: they matter more than
 **Against v0.1** (commit `3304eb0`): its tokenizer had 41 tokens because merges were never
 applied, its transformer answered "Other" for every CV (25.7 % accuracy), the whole classifier
 reached 83.5 % on its own training data, and each request slept two seconds. An analysis now
-takes about 350 ms on a laptop CPU with the semantic models, 20 ms without.
+takes about 1.1 s on a laptop CPU with the semantic models (every offer is re-read, so the
+interface can re-weight the ranking by itself), 20 ms without.
 
 ¹ **The labelled CVs are generated from templates**: this shows the models learn the templates,
 not that they generalise to real résumés.
@@ -163,7 +169,7 @@ backend/
   scripts/              generators of the synthetic corpus and CVs
 frontend/
   src/app/              page, layout, styles
-  src/components/       home screen, workspace (profile, offer list, offer detail), command menu
+  src/components/       home screen, desk (map, windows, mixer, dock), workspace panes, command menu
   src/hooks/ src/lib/   state, API client, types
 specs/                  constitution + one folder per feature (spec, plan, tasks)
 AGENTS.md               working agreement for contributors and coding agents
@@ -193,4 +199,4 @@ Detailed backlog: `specs/001-cv-matching-pipeline/tasks.md` and `specs/002-dashb
 ## Tech stack
 
 **Backend** Python 3.12 · FastAPI · PyTorch · sentence-transformers · scikit-learn · rank-bm25 · PyMuPDF · httpx · uv · ruff · pytest
-**Frontend** Next.js 15 · React 19 · TypeScript · Tailwind CSS · Geist (OFL)
+**Frontend** Next.js 15 · React 19 · TypeScript · Tailwind CSS · Instrument Sans (OFL)
