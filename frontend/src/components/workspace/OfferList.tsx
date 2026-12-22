@@ -81,7 +81,7 @@ export default function OfferList({
           <p className="muted">
             {matches.length === total ? (
               <>
-                <strong className="numeric">{worth.length}</strong> to apply to
+                <strong className="numeric">{worth.length}</strong> to apply
                 {fresh > 0 && (
                   <>
                     {' · '}

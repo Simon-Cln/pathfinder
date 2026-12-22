@@ -7,7 +7,7 @@ OFFER = {"title": "Data Analyst", "company": "VINCI", "location": "Nanterre, Fra
 def full_profile() -> Profile:
     return Profile(
         name="Camille Petit",
-        education="Master 2 Data & AI - EFREI Paris",
+        education="Master 2 Data & AI - ENSI Paris",
         skills=["Python", "SQL", "Docker", "Git"],
         experiences=[
             Entry("Stage développeur web - Acme (2023)", ["Développement d'une API en Node.js"]),
@@ -25,7 +25,7 @@ def test_letter_uses_cv_and_offer_facts():
     )
     assert "candidature au stage « Data Analyst »" in letter
     assert "proposé par VINCI à Nanterre" in letter
-    assert "Actuellement en Master 2 Data & AI - EFREI Paris" in letter
+    assert "Actuellement en Master 2 Data & AI - ENSI Paris" in letter
     assert "Python et SQL" in letter
     # The experience that mentions the required skills is the one quoted.
     assert "Stage Data Analyst - BNP (2024)" in letter and "Acme" not in letter

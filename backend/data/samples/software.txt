@@ -1,14 +1,14 @@
-Etudiant en Software Engineering (M2 EFREI)
+Etudiant en Software Engineering (M2)
 
 Alexandre Dupont[Adresse] - [Téléphone] - [Email] - [LinkedIn/GitHub]
 
 FORMATION
 
-Master 2 - Software Engineering - EFREI Paris (2023-2025)
+Master 2 - Software Engineering - École d'ingénieurs, Paris (2023-2025)
 
 Développement full-stack, architecture logicielle, DevOps, conception d'API
 
-Licence - Informatique - EFREI Paris (2020-2023)
+Licence - Informatique - École d'ingénieurs, Paris (2020-2023)
 
 EXPÉRIENCES PROFESSIONNELLES
 

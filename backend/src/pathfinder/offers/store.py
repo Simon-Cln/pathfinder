@@ -14,6 +14,7 @@ from pathfinder.offers.base import OfferSource, make_offer
 from pathfinder.offers.sources import (
     AdzunaSource,
     ArbeitnowSource,
+    CallBudget,
     CompanyBoardsSource,
     FranceTravailSource,
     load_companies,
@@ -56,7 +57,16 @@ def configured_sources(settings) -> list[OfferSource]:
         logger.warning("france_travail requested but its credentials are not set")
     if settings.adzuna_app_id and settings.adzuna_app_key:
         if auto or "adzuna" in wanted:
-            sources.append(AdzunaSource(settings.adzuna_app_id, settings.adzuna_app_key))
+            sources.append(
+                AdzunaSource(
+                    settings.adzuna_app_id,
+                    settings.adzuna_app_key,
+                    max_days_old=settings.max_offer_age_days or 45,
+                    budget=CallBudget(
+                        settings.cache_dir / "adzuna_calls.json", settings.adzuna_daily_calls
+                    ),
+                )
+            )
     elif "adzuna" in wanted:
         logger.warning("adzuna requested but its credentials are not set")
     if "companies" in wanted:
@@ -96,6 +106,9 @@ class OfferStore:
         self.ttl_seconds = ttl_seconds
         self._transport = transport
 
+    def _configured(self) -> list[str]:
+        return sorted(source.name for source in self.sources)
+
     # ------------------------------------------------------------------ snapshots
     def static_snapshot(self, errors: dict[str, str] | None = None) -> OfferSnapshot:
         offers = []
@@ -124,7 +137,12 @@ class OfferStore:
             snapshot = OfferSnapshot(
                 payload["offers"], True, payload["updated_at"], payload["sources"]
             )
-            return snapshot, time.time() - payload["fetched_at"]
+            age = time.time() - payload["fetched_at"]
+            # Offers fetched from other sources than those configured now are out of date,
+            # whatever their age: switching source must not keep serving the old one.
+            if payload.get("configured") != self._configured():
+                age = float("inf")
+            return snapshot, age
         except (OSError, ValueError, KeyError):
             return None
 
@@ -133,6 +151,7 @@ class OfferStore:
             "fetched_at": time.time(),
             "updated_at": snapshot.updated_at,
             "sources": snapshot.sources,
+            "configured": self._configured(),
             "offers": snapshot.offers,
         }
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)

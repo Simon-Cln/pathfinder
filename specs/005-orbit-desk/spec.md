@@ -79,3 +79,18 @@ The home page was rearranged at the same time: the first screen holds the title,
 and the drop target (an isometric drawing of a CV coming apart into field, skills and
 experience); live offers follow; a short "About this project" replaces the three-step
 explanation; the logo is a route between two points.
+
+## Fourth pass: a light desk and a row of cards
+
+The desk was dark and crowded with windows. It now uses the page's own light colours, and the
+offers worth applying to sit in a row of cards along the bottom.
+
+| Id | Requirement |
+|---|---|
+| OD-30 | The offers are listed as cards in a row that scrolls sideways (arrows, wheel, keyboard selection): rank, score, title, company and place, contract or application stage, age. Offers worth applying to come first; a mark shows where the margin starts. "View all" opens the full list. |
+| OD-31 | Selecting a card, a summit or a row selects the same offer everywhere; the selected card scrolls into view. |
+| OD-32 | Only the offer window is open at first. The other windows open from a row of buttons at the top left. |
+| OD-33 | The relief is drawn pale at the shore and dark at the summits on a light ground (the reverse in the dark theme). Offers worth applying to are ringed points, the others faint ones. A key in the corner says how to read it. Flags never cover each other or the candidate's beacon. |
+
+The home page's first screen is a contour map cut in four by two hairlines: title, drop target,
+sample CVs, and the map itself; the bar floats over it.

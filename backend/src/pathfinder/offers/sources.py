@@ -5,7 +5,9 @@ Only fixed search keywords are sent to these services: never anything taken from
 
 import json
 import logging
+import time
 from dataclasses import dataclass, field
+from datetime import date
 from html import unescape as html_unescape
 from pathlib import Path
 
@@ -99,20 +101,82 @@ class FranceTravailSource:
         return offers
 
 
+# Fewer, broader searches than DEFAULT_QUERIES: each one is a call counted against a free quota.
+ADZUNA_QUERIES = (
+    "stage data",
+    "stage machine learning",
+    "stage cybersécurité",
+    "stage développeur",
+    "stage devops",
+    "alternance data",
+    "alternance cybersécurité",
+    "alternance développeur",
+)
+
+
+class QuotaExhausted(ValueError):
+    """The calls allowed for today have been spent; the cached offers are served instead."""
+
+
+@dataclass
+class CallBudget:
+    """Counts the calls made to a service each day, on disk, and refuses to go over a limit.
+
+    The count survives restarts: restarting the server ten times must not spend ten quotas.
+    """
+
+    path: Path
+    per_day: int
+
+    def _spent(self) -> int:
+        try:
+            state = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return 0
+        return int(state.get("count", 0)) if state.get("day") == date.today().isoformat() else 0
+
+    def remaining(self) -> int:
+        return max(0, self.per_day - self._spent())
+
+    def spend(self) -> None:
+        """Books one call before it is made; raises when none is left."""
+        spent = self._spent()
+        if spent >= self.per_day:
+            raise QuotaExhausted("daily call budget spent")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        state = {"day": date.today().isoformat(), "count": spent + 1}
+        self.path.write_text(json.dumps(state), encoding="utf-8")
+
+
 @dataclass
 class AdzunaSource:
-    """Adzuna job search (free key: https://developer.adzuna.com)."""
+    """Adzuna job search (free key: https://developer.adzuna.com).
+
+    The free plan allows a few calls a minute and a few hundred a day. A refresh makes one
+    call per query, spaced out, and stops for the day once ``budget`` is spent.
+    """
 
     app_id: str
     app_key: str
     country: str = "fr"
-    queries: tuple[str, ...] = DEFAULT_QUERIES
+    queries: tuple[str, ...] = ADZUNA_QUERIES
     per_query: int = 50
+    max_days_old: int = 45
+    budget: CallBudget | None = None
+    # Seconds between two calls: 8 calls then take about 20 s and stay far under 25 a minute.
+    pause: float = 2.5
     name: str = "Adzuna"
 
     def fetch(self, client: httpx.Client) -> list[dict]:
+        # A refresh that cannot finish would spend calls for a partial catalogue: do not start it.
+        if self.budget is not None and self.budget.remaining() < len(self.queries):
+            raise QuotaExhausted("not enough calls left today for a full refresh")
         offers = []
-        for query in self.queries:
+        for index, query in enumerate(self.queries):
+            if index and self.pause:
+                time.sleep(self.pause)
+            if self.budget is not None:
+                self.budget.spend()
             response = client.get(
                 f"https://api.adzuna.com/v1/api/jobs/{self.country}/search/1",
                 params={
@@ -120,6 +184,7 @@ class AdzunaSource:
                     "app_key": self.app_key,
                     "what": query,
                     "results_per_page": self.per_query,
+                    "max_days_old": self.max_days_old,
                     "content-type": "application/json",
                 },
             )

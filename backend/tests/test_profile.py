@@ -4,7 +4,7 @@ CV = """Camille Petit
 75 Rue Saint-Michel, 13006 Marseille - 06.12.34.56.78 - pro@yahoo.fr - https://github.com/candidat123
 
 FORMATION
-Master 2 Data & AI - EFREI Paris (2023-2025)
+Master 2 Data & AI - ENSI Paris (2023-2025)
 Licence Informatique - Université de Lyon (2020-2023)
 
 EXPÉRIENCES PROFESSIONNELLES
@@ -43,7 +43,7 @@ def test_sections_including_a_glued_heading():
 def test_profile_structure():
     profile = build_profile(CV, ["Python", "Power BI", "Spark", "Kafka", "scikit-learn"])
     assert profile.name == "Camille Petit"
-    assert profile.education == "Master 2 Data & AI - EFREI Paris"
+    assert profile.education == "Master 2 Data & AI - ENSI Paris"
     assert [e.title for e in profile.experiences] == [
         "Stage Data Analyst - Société Générale (2024)",
         "Projet freelance - Data Mining (2022)",
@@ -72,7 +72,7 @@ def test_completeness_reflects_missing_parts():
 def test_name_extraction():
     assert extract_name("Médéric ZHOU SUN +33 6 00 00 00 00 | a@b.fr") == "Médéric ZHOU SUN"
     assert (
-        extract_name("Etudiant en Data & AI (M2 EFREI)\n\nSophie Martin[Adresse] - [Email]")
+        extract_name("Etudiant en Data & AI (M2 ENSI)\n\nSophie Martin[Adresse] - [Email]")
         == "Sophie Martin"
     )
     assert extract_name("curriculum vitae\nstage de fin d'études") == ""

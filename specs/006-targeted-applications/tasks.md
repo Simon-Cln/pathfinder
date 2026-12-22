@@ -10,7 +10,9 @@
 - [x] T08 Applications window and dock counter (TA-08)
 - [x] T09 Search settings: contract, country, city (TA-02)
 - [ ] T10 Run the career-pages source against the real services; check the board names in `companies.json`
-- [ ] T11 Run France Travail and Adzuna with real keys
+- [x] T11a Run Adzuna with a real key (281 offers, 8 calls); daily call budget, spaced calls, cache dropped when the sources change
+- [ ] T11b Run France Travail with a real key (access is granted to organisations)
+- [ ] T16 Merge offers reposted by resellers under another company name
 - [ ] T12 Calibrate the shortlist threshold on pairs judged by a person (the stages set by users are a start)
 - [ ] T13 La Bonne Alternance as a source (needs its API documentation read first)
 - [ ] T14 Reading of the market: most-wanted skills among the offers that pass the filters

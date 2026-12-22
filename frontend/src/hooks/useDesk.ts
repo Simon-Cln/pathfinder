@@ -12,7 +12,7 @@ export interface WindowState {
 
 type Layout = Record<WindowId, WindowState>;
 
-const KEY = 'pathfinder:desk:v5';
+const KEY = 'pathfinder:desk:v6';
 export const WINDOW_WIDTH: Record<WindowId, number> = {
   profile: 312,
   mixer: 312,
@@ -22,22 +22,22 @@ export const WINDOW_WIDTH: Record<WindowId, number> = {
 };
 const MARGIN = 12;
 const TOPBAR = 64;
+/** Windows on the left open under the row of buttons that opens them. */
+const TOOLS = 64;
 /** Height the mixer needs; the profile window stops above it. */
 export const MIXER_HEIGHT = 262;
 
-/** Where windows start: the shortlist on the left, the offer on the right, the map in between. */
+/** Where windows start: the offer on the right; the others open on the left, over the map. */
 function defaults(): Layout {
   // Positions are relative to the desk, which starts under the top bar.
   const width = window.innerWidth;
-  const height = window.innerHeight - TOPBAR;
-  const beside = MARGIN + WINDOW_WIDTH.ranking + MARGIN;
   return {
-    ranking: { open: true, x: MARGIN, y: MARGIN },
+    // Only the offer is open at first: the cards at the bottom are the shortlist.
     offer: { open: true, x: width - WINDOW_WIDTH.offer - MARGIN, y: MARGIN },
-    // Closed at first, so the map has room; they open beside the shortlist.
-    profile: { open: false, x: beside, y: MARGIN },
-    mixer: { open: false, x: beside, y: Math.max(MARGIN + 200, height - MIXER_HEIGHT - MARGIN - 64) },
-    tracker: { open: false, x: beside + 40, y: MARGIN + 40 },
+    ranking: { open: false, x: MARGIN, y: TOOLS },
+    profile: { open: false, x: MARGIN, y: TOOLS },
+    mixer: { open: false, x: MARGIN + WINDOW_WIDTH.ranking + MARGIN, y: TOOLS },
+    tracker: { open: false, x: MARGIN + 40, y: TOOLS + 40 },
   };
 }
 

@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     france_travail_client_secret: str = ""
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
+    # Calls to Adzuna allowed per day, all refreshes included (a refresh makes 8). The free
+    # plan allows more; this keeps a wide margin and survives restarts.
+    adzuna_daily_calls: int = 40
     cache_dir: Path = BACKEND_ROOT / "var"
 
     # What an offer must satisfy to be ranked at all ("any" lifts a constraint). A request can

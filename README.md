@@ -1,6 +1,6 @@
 # PathFinder.ai
 
-> A student project from EFREI. Drop a CV: PathFinder reads it, keeps the few internship and
+> Drop a CV: PathFinder reads it, keeps the few internship and
 > apprenticeship offers worth an application, says why, and helps prepare each one.
 
 It is built for sending five good applications rather than two hundred. Everything runs on the
@@ -58,11 +58,14 @@ Set a source in `backend/.env` (template: `backend/.env.example`).
 | Source | Coverage | Needs | Tried on the real service |
 |---|---|---|---|
 | France Travail | France; strong on apprenticeships | free key | no |
-| Adzuna | France, aggregator | free key | no |
+| Adzuna | France, aggregator | free key | yes |
 | Company pages | internships posted by companies on Greenhouse, Lever or Ashby | nothing: `PATHFINDER_OFFER_SOURCES=companies` | no |
 | Arbeitnow | Germany | nothing: `PATHFINDER_OFFER_SOURCES=arbeitnow` | yes |
 
-The connectors that were not tried are covered by tests on simulated responses only. The ten
+The connectors that were not tried are covered by tests on simulated responses only. Adzuna
+returned 281 distinct internship and apprenticeship offers in one refresh (22 December 2026); its
+descriptions are excerpts of about 500 characters, and resellers repost some offers under
+another company name. The ten
 companies in `backend/data/companies.json` are a starting list: their board names are
 unverified, and a company that does not answer is skipped. Edit the file to add yours
 (`{"name", "ats": "greenhouse" | "lever" | "ashby", "token"}`).
@@ -77,7 +80,9 @@ PATHFINDER_FRANCE_TRAVAIL_CLIENT_SECRET=…
 ```
 
 **Adzuna key.** Register on [developer.adzuna.com](https://developer.adzuna.com) and set
-`PATHFINDER_ADZUNA_APP_ID` and `PATHFINDER_ADZUNA_APP_KEY`.
+`PATHFINDER_ADZUNA_APP_ID` and `PATHFINDER_ADZUNA_APP_KEY`. To stay well inside the free plan, a
+refresh makes 8 calls spaced 2.5 s apart, and a counter kept on disk stops at 40 calls a day
+(`PATHFINDER_ADZUNA_DAILY_CALLS`), restarts included.
 
 With `PATHFINDER_OFFER_SOURCES=auto` (the default) every source whose key is set is used; the
 keyless ones are opt-in, so nothing is fetched from a host you did not ask for. Offers are cached
@@ -237,7 +242,7 @@ The current direction is described in `specs/006-targeted-applications/`.
 
 - No benchmark with human relevance judgements: ranking and shortlist quality are argued from
   sanity checks, not proven.
-- Three of the four live sources have never been run against the real services.
+- France Travail and the company pages have never been run against the real services.
 - The table of French towns holds about a hundred names; the skill taxonomy about 120 entries.
 - Followed applications live in one browser: clearing its data loses them.
 - Scanned PDFs (no text layer) and legacy `.doc` files are rejected with an explanation.

@@ -38,7 +38,7 @@ const mix = (c: Rgb, to: Rgb, k: number) =>
 function sheets(node: Element): Sheet[] {
   const style = getComputedStyle(node);
   const tints = TINT_STOPS.map((_, k) => hex(style.getPropertyValue(`--relief-${k + 1}`)));
-  const sea = hex(style.getPropertyValue('--ink'));
+  const sea = hex(style.getPropertyValue('--relief-shade'));
   return Array.from({ length: LEVELS + 2 }, (_, level) => {
     const t = Math.min(1, level / (LEVELS * 0.62));
     let k = 1;
@@ -154,10 +154,24 @@ interface ReliefProps {
   /** Space taken by the windows on each side, so the land centres in what is left. */
   insetLeft: number;
   insetRight: number;
+  /** Space taken at the bottom by the row of cards. */
+  insetBottom: number;
+  /** Offers worth an application: they are the ones marked on the land. */
+  shortlisted: Set<string>;
   onSelect: (id: string) => void;
 }
 
-export default function Relief({ matches, selectedId, origin, you, insetLeft, insetRight, onSelect }: ReliefProps) {
+export default function Relief({
+  matches,
+  selectedId,
+  origin,
+  you,
+  insetLeft,
+  insetRight,
+  insetBottom,
+  shortlisted,
+  onSelect,
+}: ReliefProps) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useRef<Float32Array | null>(null);
@@ -179,15 +193,16 @@ export default function Relief({ matches, selectedId, origin, you, insetLeft, in
   const frame = useMemo<Frame>(() => {
     const free = Math.max(320, size.width - insetLeft - insetRight);
     // The corners of the map are open sea: it may run under the windows.
-    const a = Math.max(1.6, Math.min((free * 1.7) / (2 * N), (size.height - 110) / (N + LEVELS * 1.1)));
+    const tall = size.height - insetBottom;
+    const a = Math.max(1.6, Math.min((free * 1.15) / (2 * N), (tall - 70) / (N + LEVELS * 1.9 * 0.7)));
     return {
       cx: insetLeft + free / 2,
-      cy: size.height / 2 + LEVELS * a * 0.5,
+      cy: tall / 2 + LEVELS * a * 0.62,
       a,
       b: a / 2,
       step: a * 1.9,
     };
-  }, [size, insetLeft, insetRight]);
+  }, [size, insetLeft, insetRight, insetBottom]);
 
   // The land moves from where it is to where the scores now put it.
   useEffect(() => {
@@ -238,9 +253,13 @@ export default function Relief({ matches, selectedId, origin, you, insetLeft, in
     const [x, y] = project(frame, match.x, match.y, match.score);
     return { match, rank, x, y: y + frame.b };
   });
-  // Flags are planted front to back; a pole grows until its flag clears the ones already up.
+  const [youX, youYRaw] = project(frame, origin.x, origin.y, heightAt(origin.x, origin.y));
+  const youY = youYRaw + frame.b;
+
+  // Flags are planted front to back; a pole grows until its flag clears the ones already up,
+  // and the candidate's own beacon.
   const poles = new Map<string, number>();
-  const taken: { x: number; y: number; w: number }[] = [];
+  const taken: { x: number; y: number; w: number }[] = [{ x: youX - 16, y: youY - 62, w: 32 }];
   for (const { match, x, y } of summits.filter((s) => s.rank < NAMED || s.match.id === selectedId).reverse()) {
     const w = match.id === selectedId ? 44 : 30;
     let pole = 26;
@@ -251,8 +270,6 @@ export default function Relief({ matches, selectedId, origin, you, insetLeft, in
   const selected = summits.find((summit) => summit.match.id === selectedId) ?? null;
   const hovered = summits.find((summit) => summit.match.id === hover) ?? null;
 
-  const [youX, youYRaw] = project(frame, origin.x, origin.y, heightAt(origin.x, origin.y));
-  const youY = youYRaw + frame.b;
 
   // The route follows the ground from the candidate to the selected summit.
   const route = selected
@@ -279,7 +296,13 @@ export default function Relief({ matches, selectedId, origin, you, insetLeft, in
               const active = match.id === selectedId;
               const named = rank < NAMED || active;
               const pole = poles.get(match.id) ?? 0;
-              const tier = active ? 'relief-summit-active' : rank < NAMED ? 'relief-summit-top' : '';
+              const tier = active
+                ? 'relief-summit-active'
+                : rank < NAMED
+                  ? 'relief-summit-top'
+                  : shortlisted.has(match.id)
+                    ? 'relief-summit-short'
+                    : '';
               return (
                 <g
                   key={match.id}
@@ -293,7 +316,7 @@ export default function Relief({ matches, selectedId, origin, you, insetLeft, in
                 >
                   <circle className="relief-hit" r="11" />
                   {named && <line className="relief-pole" y2={-pole} />}
-                  <circle className="relief-dot" r={named ? 3 : 2} />
+                  <circle className="relief-dot" r={named ? 3.5 : shortlisted.has(match.id) ? 3 : 1.6} />
                   {named && (
                     <g transform={`translate(0 ${-pole})`}>
                       <rect className="relief-flag" x="0" y="-17" width={active ? 44 : 30} height="17" />
@@ -332,10 +355,26 @@ export default function Relief({ matches, selectedId, origin, you, insetLeft, in
         </div>
       )}
 
-      <p className="relief-legend" style={{ left: frame.cx }}>
-        Every summit is an offer, and its height is how well it fits you. Offers that resemble each other stand
-        together; where exactly is approximate.
-      </p>
+      <dl className="relief-key">
+        <div>
+          <dt>
+            <span className="relief-key-scale" />
+          </dt>
+          <dd>The higher a summit, the better the offer fits you</dd>
+        </div>
+        <div>
+          <dt>
+            <span className="relief-key-flag">01</span>
+          </dt>
+          <dd>Your five best offers</dd>
+        </div>
+        <div>
+          <dt>
+            <span className="relief-key-dot" />
+          </dt>
+          <dd>Offers that resemble each other stand together (approximate)</dd>
+        </div>
+      </dl>
     </div>
   );
 }

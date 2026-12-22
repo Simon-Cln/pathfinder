@@ -9,6 +9,7 @@ from pathfinder.offers.facts import Filters, contract_of, country_of, in_area, l
 from pathfinder.offers.sources import (
     AdzunaSource,
     ArbeitnowSource,
+    CallBudget,
     CompanyBoardsSource,
     FranceTravailSource,
 )
@@ -90,7 +91,9 @@ def test_adzuna_maps_results():
         }
         return httpx.Response(200, json={"results": [item]})
 
-    offers = AdzunaSource("id", "key", queries=("stage devops",)).fetch(client_for(handler))
+    offers = AdzunaSource("id", "key", queries=("stage devops",), pause=0).fetch(
+        client_for(handler)
+    )
     assert offers[0]["id"] == "Adzuna:42" and offers[0]["company"] == "Globex"
     assert offers[0]["location"] == "Lyon, Rhône" and offers[0]["posted_at"] == "2026-12-10"
 
@@ -181,6 +184,15 @@ def test_an_expired_cache_triggers_a_new_fetch(static_path, tmp_path):
     store.load()
     store.load()
     assert source.calls == 2
+
+
+def test_changing_the_sources_does_not_serve_the_old_cache(static_path, tmp_path):
+    cache = tmp_path / "offers.json"
+    OfferStore([FakeSource([offer(1)])], static_path, cache, ttl_seconds=3600).load()
+    other = FakeSource([offer(2)])
+    other.name = "Other"
+    snapshot = OfferStore([other], static_path, cache, ttl_seconds=3600).load()
+    assert other.calls == 1 and [o["id"] for o in snapshot.offers] == ["Fake:2"]
 
 
 def test_a_failing_source_falls_back_to_cache_then_catalogue(static_path, tmp_path):
@@ -339,3 +351,24 @@ def test_company_pages_are_read_from_three_recruiting_tools():
 
     with pytest.raises(ValueError):
         CompanyBoardsSource([companies[3]]).fetch(client_for(handler))
+
+
+def test_adzuna_stays_within_its_daily_budget(tmp_path):
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.params["what"])
+        assert request.url.params["max_days_old"] == "45"
+        return httpx.Response(200, json={"results": []})
+
+    budget = CallBudget(tmp_path / "calls.json", per_day=5)
+    source = AdzunaSource("id", "key", queries=("a", "b"), budget=budget, pause=0)
+    source.fetch(client_for(handler))
+    source.fetch(client_for(handler))
+    assert calls == ["a", "b", "a", "b"] and budget.remaining() == 1
+    # One call left, two needed: the refresh does not start, and nothing is spent.
+    with pytest.raises(ValueError):
+        source.fetch(client_for(handler))
+    assert len(calls) == 4 and budget.remaining() == 1
+    # The count is on disk: a new process sees the same budget.
+    assert CallBudget(tmp_path / "calls.json", per_day=5).remaining() == 1

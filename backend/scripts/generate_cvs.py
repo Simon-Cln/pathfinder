@@ -51,7 +51,7 @@ LIST_LINKS = [
 # --------------------------------------------------------------------
 # 1) CYBER
 CYBER_FORMATIONS = [
-    "Master 2 - Cybersécurité - EFREI Paris (2023-2025)\nSécurité des systèmes, cryptographie, pentesting, forensic",
+    "Master 2 - Cybersécurité - ENSI Paris (2023-2025)\nSécurité des systèmes, cryptographie, pentesting, forensic",
     "Master Cybersécurité - EPITA (2022-2024)\nSpécialisation : Sécurité offensive, Reverse Engineering, SIEM",
     "Licence Informatique - Université de Rennes (2019-2022)\n"
 ]

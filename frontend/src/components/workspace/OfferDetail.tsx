@@ -284,8 +284,14 @@ export default function OfferDetail({ match, tab, letter, tracking, onTab, onWri
             ))}
           </div>
           {match.url && (
-            <a className="ghost-button" href={match.url} target="_blank" rel="noopener noreferrer">
-              Open posting
+            <a
+              className="ghost-button"
+              href={match.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open the original posting"
+            >
+              Open
               <ExternalLinkIcon className="h-3.5 w-3.5" />
             </a>
           )}

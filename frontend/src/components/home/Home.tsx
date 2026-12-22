@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useState } from 'react';
+import Contours from '@/components/home/Contours';
 import IsoCv from '@/components/home/IsoCv';
 import { AlertIcon, ArrowIcon } from '@/components/icons';
 import Logo from '@/components/Logo';
@@ -29,8 +30,58 @@ export default function Home({ service, analysing, error, fileInput, onFile }: H
 
   return (
     <main className="home">
-      {/* First screen: the one thing to do here, and what it does. */}
-      <section className="hero">
+      {/* First screen: a map cut in four by two hairlines. The title, the drop target and the samples each take a quarter. */}
+      <section
+        className={dragging ? 'hero hero-dragging' : 'hero'}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          const file = event.dataTransfer.files[0];
+          if (file) onFile(file);
+        }}
+      >
+        <Contours />
+
+        <div className="hero-map" aria-hidden="true" />
+
+        <div className="hero-drop">
+          <span className="hero-cross" aria-hidden="true" />
+          <button type="button" className="drop" disabled={analysing !== null} onClick={choose}>
+            <IsoCv busy={analysing !== null} />
+            <span className="drop-caption" role={analysing ? 'status' : undefined}>
+              {analysing ? (
+                <>
+                  <span className="drop-title">{analysing}</span>
+                  <span>Reading your CV and ranking {count ? `${count} offers` : 'the offers'}…</span>
+                </>
+              ) : (
+                <>
+                  <span className="drop-title">
+                    Drop your CV, or choose a file
+                    <ArrowIcon className="h-5 w-5" />
+                  </span>
+                  <span>PDF, DOCX or TXT, up to 5 MB. Read in memory, never stored.</span>
+                </>
+              )}
+            </span>
+          </button>
+          {(error || offline) && !analysing && (
+            <p className="alert" role="alert">
+              <AlertIcon className="h-4 w-4 shrink-0" />
+              {error ?? (
+                <>
+                  The analysis service is not reachable. Start it with <code>make dev</code>, then reload.
+                </>
+              )}
+            </p>
+          )}
+        </div>
+
         <div className="hero-copy">
           <h1 className="display">
             Find where
@@ -38,13 +89,15 @@ export default function Home({ service, analysing, error, fileInput, onFile }: H
             you fit.
           </h1>
           <p className="lead">
-            Drop your CV. It is read, set against {count ? `${count} ` : ''}internship offers, and you see which ones fit
-            you and why.
+            Your CV, set against {count ? `${count} ` : ''}internship and apprenticeship offers. You get the few worth
+            applying to, and why.
           </p>
+        </div>
 
+        <div className="hero-samples">
           {samples.length > 0 && (
             <div className="samples">
-              <p>No CV at hand? Try one of these.</p>
+              <p>No CV at hand? Try one.</p>
               <ol>
                 {samples.map((sample, index) => (
                   <li key={sample.id}>
@@ -61,55 +114,6 @@ export default function Home({ service, analysing, error, fileInput, onFile }: H
                 ))}
               </ol>
             </div>
-          )}
-        </div>
-
-        <div className="hero-drop">
-          <button
-            type="button"
-            className={dragging ? 'drop drop-active' : 'drop'}
-            disabled={analysing !== null}
-            onClick={choose}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragging(false);
-              const file = event.dataTransfer.files[0];
-              if (file) onFile(file);
-            }}
-          >
-            <IsoCv busy={analysing !== null} />
-            <span className="drop-caption" role={analysing ? 'status' : undefined}>
-              {analysing ? (
-                <>
-                  <span className="drop-title">{analysing}</span>
-                  <span>Reading your CV and ranking {count ? `${count} offers` : 'the offers'}…</span>
-                </>
-              ) : (
-                <>
-                  <span className="drop-title">
-                    Drop your CV here, or choose a file
-                    <ArrowIcon className="h-5 w-5" />
-                  </span>
-                  <span>PDF, DOCX or TXT, up to 5 MB. Read in memory, never stored.</span>
-                </>
-              )}
-            </span>
-          </button>
-
-          {(error || offline) && !analysing && (
-            <p className="alert" role="alert">
-              <AlertIcon className="h-4 w-4 shrink-0" />
-              {error ?? (
-                <>
-                  The analysis service is not reachable. Start it with <code>make dev</code>, then reload.
-                </>
-              )}
-            </p>
           )}
         </div>
       </section>
@@ -141,9 +145,9 @@ export default function Home({ service, analysing, error, fileInput, onFile }: H
         <h2 className="headline">About this project</h2>
         <div className="about-body">
           <p>
-            PathFinder is a student project from EFREI. Its tokenizer and its small transformer are written from
-            scratch; two compact pretrained models add meaning-based matching. Everything runs on the machine that
-            hosts it.
+            PathFinder is an open-source project. Its tokenizer and its small transformer are written from scratch;
+            two compact pretrained models add meaning-based matching. Everything runs on the machine that hosts it:
+            your CV never leaves it.
           </p>
           <p>
             Scores are a reading aid, not a verdict: the models were trained on synthetic CVs, and no benchmark judged
@@ -158,7 +162,7 @@ export default function Home({ service, analysing, error, fileInput, onFile }: H
 
       <footer className="foot">
         <Logo className="logo-large" />
-        <p>Built for EFREI students.</p>
+        <p>Runs on your machine. Your CV never leaves it.</p>
       </footer>
     </main>
   );

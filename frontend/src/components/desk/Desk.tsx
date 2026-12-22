@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import Dock from '@/components/desk/Dock';
 import Mixer from '@/components/desk/Mixer';
+import OfferRail from '@/components/desk/OfferRail';
 import Relief from '@/components/desk/Relief';
 import Tracker from '@/components/desk/Tracker';
 import Window from '@/components/desk/Window';
@@ -35,6 +36,9 @@ interface DeskProps {
   onNewAnalysis: () => void;
   onOpenSettings: () => void;
 }
+
+/** Height kept at the bottom of the desk for the row of offer cards. */
+const RAIL_HEIGHT = 214;
 
 const TITLES: Record<WindowId, string> = {
   profile: 'Profile',
@@ -111,9 +115,6 @@ export default function Desk({
   const filteredOut = Object.values(analysis.excluded).reduce((sum, count) => sum + count, 0);
   const available = useMemo(() => new Set(matches.map((match) => match.id)), [matches]);
   const insetRight = layout?.offer.open && selected ? WINDOW_WIDTH.offer + 24 : 0;
-  // The dock sits in the middle of what the side windows leave free, when that is known.
-  const dockCentre =
-    typeof window === 'undefined' ? undefined : insetLeft + (window.innerWidth - insetLeft - insetRight) / 2;
 
   const frame = (id: WindowId) => ({
     title: TITLES[id],
@@ -136,6 +137,8 @@ export default function Desk({
           you={initials(analysis.profile.name)}
           insetLeft={insetLeft}
           insetRight={insetRight}
+          insetBottom={RAIL_HEIGHT}
+          shortlisted={tracking.shortlisted}
           onSelect={select}
         />
       ) : (
@@ -174,7 +177,7 @@ export default function Desk({
             <Window
               {...frame('ranking')}
               // Leaves the dock reachable under it.
-              maxHeight="calc(100vh - var(--topbar) - 100px)"
+              maxHeight={`calc(100vh - var(--topbar) - ${RAIL_HEIGHT + 80}px)`}
               meta={`${tracking.shortlisted.size} to apply · ${matches.length} ranked`}>
               <OfferList
                 matches={listed}
@@ -194,6 +197,7 @@ export default function Desk({
           {layout.offer.open && selected && (
             <Window
               {...frame('offer')}
+              maxHeight="calc(100vh - var(--topbar) - 24px)"
               meta={`#${matches.findIndex((match) => match.id === selected.id) + 1} of ${matches.length}`}
             >
               <OfferDetail
@@ -226,25 +230,23 @@ export default function Desk({
               tracker: layout.tracker.open,
             }}
             followed={followed}
-            centre={dockCentre}
             onToggle={desk.toggle}
             onResetView={desk.reset}
           />
         </>
       )}
 
-      <p className="desk-keys" aria-label="Keyboard shortcuts">
-        <span>
-          <kbd>J</kbd>
-          <kbd>K</kbd> next offer
-        </span>
-        <span>
-          <kbd>L</kbd> letter
-        </span>
-        <span>
-          <kbd>⌘K</kbd> actions
-        </span>
-      </p>
+      {matches.length > 0 && (
+        <OfferRail
+          matches={matches}
+          selectedId={selectedId}
+          tracking={tracking}
+          leftOut={filteredOut}
+          right={insetRight}
+          onSelect={select}
+          onViewAll={() => desk.setOpen('ranking', true)}
+        />
+      )}
 
       {error && (
         <p className="toast" role="alert">
