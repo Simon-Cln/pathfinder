@@ -5,9 +5,21 @@ constraints; it may not relax these.
 
 ## 1. The student's data stays the student's
 
-A CV is processed in memory for the duration of a request. It is not written to disk (caches
-included), not logged, not sent to a third party: every model runs locally, and the only data
-sent to external job APIs are fixed search keywords. Real CVs never enter the repository.
+The analysis service processes a CV in memory for the duration of a request. It does not
+write it to disk (caches included), does not log it, and sends it to no model or job service:
+every model runs locally, and the only data sent to external job APIs are fixed search
+keywords. Real CVs never enter the repository.
+
+A CV may be kept for its owner, and only in these two places (amended 22 December 2026, by
+decision of the project's owner):
+
+- **in their browser**, so it need not be dropped again; a visible control forgets it;
+- **in their own row of the project's database**, when they have created an account and are
+  signed in. The row is readable and writable by them alone (row-level security), holds
+  nothing the browser does not hold, and a visible control deletes it for good.
+
+Nothing is kept for someone who has not asked for it: without an account, nothing leaves the
+browser except the request to the analysis service.
 
 ## 2. A score must be explainable
 
