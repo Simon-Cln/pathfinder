@@ -10,9 +10,9 @@ import type { Match, Tracking } from '@/lib/types';
 export type SortKey = 'score' | 'skills' | 'recent';
 
 const SORTS: { key: SortKey; label: string }[] = [
-  { key: 'score', label: 'Best match' },
-  { key: 'skills', label: 'Skills' },
-  { key: 'recent', label: 'Newest' },
+  { key: 'score', label: 'Pertinence' },
+  { key: 'skills', label: 'Compétences' },
+  { key: 'recent', label: 'Récentes' },
 ];
 
 interface OfferListProps {
@@ -63,15 +63,15 @@ export default function OfferList({
   const firstMargin = grouped ? matches.findIndex((match) => !tracking.shortlisted.has(match.id)) : -1;
 
   return (
-    <section className="pane list-pane" aria-label="Ranked offers">
+    <section className="pane list-pane" aria-label="Offres classées">
       <header className="list-head">
         <label className="filter">
           <SearchIcon className="h-4 w-4" />
-          <span className="sr-only">Filter the offers</span>
+          <span className="sr-only">Filtrer les offres</span>
           <input
             ref={filterRef}
             type="search"
-            placeholder="Filter by title, company, city, skill…"
+            placeholder="Filtrer par titre, entreprise, ville, compétence…"
             value={query}
             onChange={(event) => onQuery(event.target.value)}
           />
@@ -81,21 +81,21 @@ export default function OfferList({
           <p className="muted">
             {matches.length === total ? (
               <>
-                <strong className="numeric">{worth.length}</strong> to apply
+                <strong className="numeric">{worth.length}</strong> à candidater
                 {fresh > 0 && (
                   <>
                     {' · '}
-                    <span className="numeric">{fresh}</span> new
+                    <span className="numeric">{fresh}</span> {fresh > 1 ? 'nouvelles' : 'nouvelle'}
                   </>
                 )}
               </>
             ) : (
               <>
-                <span className="numeric">{matches.length}</span> of {total} offers
+                <span className="numeric">{matches.length}</span> sur {total} offres
               </>
             )}
           </p>
-          <div className="segmented" role="group" aria-label="Sort">
+          <div className="segmented" role="group" aria-label="Tri">
             {SORTS.map(({ key, label }) => (
               <button
                 key={key}
@@ -112,20 +112,20 @@ export default function OfferList({
       </header>
 
       {matches.length === 0 ? (
-        <p className="list-empty">No offer matches “{query}”.</p>
+        <p className="list-empty">Aucune offre ne correspond à « {query} ».</p>
       ) : (
         <ul ref={list} className="offer-list">
           {grouped && worth.length === 0 && (
             <li className="list-group list-group-empty">
-              No offer is a strong enough fit to be worth an application today. The closest ones are below.
+              Aucune offre ne correspond assez pour valoir une candidature aujourd’hui. Les plus proches sont ci-dessous.
             </li>
           )}
           {matches.map((match, index) => (
             <li key={match.id}>
-              {grouped && index === 0 && worth.length > 0 && <p className="list-group">Worth applying to</p>}
+              {grouped && index === 0 && worth.length > 0 && <p className="list-group">À candidater</p>}
               {grouped && index === firstMargin && (
                 <p className="list-group">
-                  On the margin <span className="numeric">{matches.length - firstMargin}</span>
+                  À la marge <span className="numeric">{matches.length - firstMargin}</span>
                 </p>
               )}
               <button
@@ -137,7 +137,7 @@ export default function OfferList({
                 <ScoreRing score={match.score} size="small" />
                 <span className="min-w-0">
                   <span className="offer-row-title">
-                    {tracking.fresh.has(match.id) && <span className="new-mark">New</span>}
+                    {tracking.fresh.has(match.id) && <span className="new-mark">Nouvelle</span>}
                     {match.title}
                   </span>
                   <span className="offer-row-meta">
@@ -145,7 +145,7 @@ export default function OfferList({
                   </span>
                   <span className="offer-row-reason">
                     {tracking.applications[match.id]
-                      ? `Application: ${STATUSES.find((s) => s.key === tracking.applications[match.id].status)?.label.toLowerCase()}`
+                      ? `Candidature : ${STATUSES.find((s) => s.key === tracking.applications[match.id].status)?.label.toLowerCase()}`
                       : mainReason(match)}
                   </span>
                 </span>
@@ -156,7 +156,7 @@ export default function OfferList({
       )}
       {left > 0 && (
         <p className="list-foot">
-          <span className="numeric">{left}</span> offers left out: {describeExcluded(excluded)}. Change this in Settings.
+          <span className="numeric">{left}</span> offres écartées : {describeExcluded(excluded)}. Modifiable dans les réglages.
         </p>
       )}
     </section>

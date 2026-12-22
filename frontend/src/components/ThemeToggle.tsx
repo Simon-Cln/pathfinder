@@ -35,7 +35,7 @@ export default function ThemeToggle() {
   const theme = useSyncExternalStore<Theme>(subscribe, current, () => 'light');
   const next = theme === 'dark' ? 'light' : 'dark';
   return (
-    <button type="button" className="icon-button" aria-label={`Switch to ${next} theme`} onClick={() => apply(next)}>
+    <button type="button" className="icon-button" aria-label={next === 'dark' ? 'Passer au thème sombre' : 'Passer au thème clair'} onClick={() => apply(next)}>
       {theme === 'dark' ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
     </button>
   );

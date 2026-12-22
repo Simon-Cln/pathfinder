@@ -43,10 +43,9 @@ export default function Window({ title, meta, x, y, width, maxHeight, zIndex, on
       onPointerDownCapture={onFocus}
     >
       <header className="window-bar" onPointerDown={start} onPointerMove={during} onPointerUp={end} onPointerCancel={end}>
-        <span className="window-grip" aria-hidden="true" />
         <h2>{title}</h2>
         {meta && <span className="window-meta">{meta}</span>}
-        <button type="button" className="icon-button icon-button-small" aria-label={`Close ${title}`} onClick={onClose}>
+        <button type="button" className="icon-button icon-button-small" aria-label={`Fermer ${title}`} onClick={onClose}>
           <CloseIcon className="h-3.5 w-3.5" />
         </button>
       </header>

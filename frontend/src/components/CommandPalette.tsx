@@ -40,7 +40,7 @@ export default function CommandPalette({ commands, onClose }: CommandPaletteProp
   };
 
   return (
-    <Dialog label="Command menu" onClose={onClose} variant="palette">
+    <Dialog label="Menu des commandes" onClose={onClose} variant="palette">
       <div className="palette-input">
         <SearchIcon className="h-4 w-4" />
         <input
@@ -50,7 +50,7 @@ export default function CommandPalette({ commands, onClose }: CommandPaletteProp
           aria-expanded="true"
           aria-controls="palette-results"
           aria-activedescendant={results[current] ? `command-${results[current].id}` : undefined}
-          placeholder="Type a command…"
+          placeholder="Tapez une commande…"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -69,10 +69,10 @@ export default function CommandPalette({ commands, onClose }: CommandPaletteProp
             }
           }}
         />
-        <kbd>esc</kbd>
+        <kbd>échap</kbd>
       </div>
       <ul id="palette-results" role="listbox" className="palette-results">
-        {results.length === 0 && <li className="palette-empty">No command matches “{query}”.</li>}
+        {results.length === 0 && <li className="palette-empty">Aucune commande ne correspond à « {query} ».</li>}
         {results.map((command, index) => (
           <li key={command.id} role="presentation">
             {(index === 0 || results[index - 1].group !== command.group) && (

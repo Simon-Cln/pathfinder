@@ -22,6 +22,8 @@ interface Sheet {
   top: string;
   left: string;
   right: string;
+  /** A lighter line drawn where a sheet ends, so each terrace reads as a cut edge. */
+  edge: string;
 }
 
 const TINT_STOPS = [0, 0.3, 0.55, 0.8, 1]; // where --relief-1 … --relief-5 sit between shore and summit
@@ -46,7 +48,12 @@ function sheets(node: Element): Sheet[] {
     const f = (t - TINT_STOPS[k - 1]) / (TINT_STOPS[k] - TINT_STOPS[k - 1]);
     const [a, b] = [tints[k - 1], tints[k]];
     const colour: Rgb = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
-    return { top: mix(colour, sea, 0), left: mix(colour, sea, 0.32), right: mix(colour, sea, 0.56) };
+    return {
+      top: mix(colour, sea, 0),
+      left: mix(colour, sea, 0.32),
+      right: mix(colour, sea, 0.56),
+      edge: mix(colour, [255, 255, 255], 0.45),
+    };
   });
 }
 
@@ -91,6 +98,7 @@ function project(frame: Frame, x: number, y: number, height: number): [number, n
 function draw(
   ctx: CanvasRenderingContext2D,
   palette: Sheet[],
+  shadow: string,
   field: Float32Array,
   frame: Frame,
   width: number,
@@ -99,7 +107,24 @@ function draw(
   const { cx, cy, a, b, step } = frame;
   ctx.clearRect(0, 0, width, height);
   ctx.lineWidth = 0.7;
-  const level = (i: number, j: number) => (i < 0 || j < 0 || i >= N || j >= N ? 0 : Math.round(field[j * N + i] * LEVELS));
+  const level = (i: number, j: number) =>
+    i < 0 || j < 0 || i >= N || j >= N ? 0 : Math.min(LEVELS + 1, Math.max(0, Math.round(field[j * N + i] * LEVELS)));
+  // The shadow the model casts on the table: its footprint, pushed down and to the right.
+  ctx.fillStyle = shadow;
+  const reach = step * 2.2;
+  for (let j = 0; j < N; j += 1) {
+    for (let i = 0; i < N; i += 1) {
+      if (level(i, j) === 0) continue;
+      const x = cx + (i - j) * a + reach * 0.6;
+      const y = cy + (i + j - N) * b + reach;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + a, y + b);
+      ctx.lineTo(x, y + 2 * b);
+      ctx.lineTo(x - a, y + b);
+      ctx.fill();
+    }
+  }
   // Back to front, so nearer land hides what stands behind it.
   for (let j = 0; j < N; j += 1) {
     for (let i = 0; i < N; i += 1) {
@@ -140,6 +165,20 @@ function draw(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      // Where this sheet ends above a lower one, its edge catches the light.
+      if (a >= 2.4 && (lv > front || lv > side)) {
+        ctx.strokeStyle = colours.edge;
+        ctx.beginPath();
+        if (lv > front) {
+          ctx.moveTo(x - a, y + b);
+          ctx.lineTo(x, y + 2 * b);
+        }
+        if (lv > side) {
+          ctx.moveTo(x, y + 2 * b);
+          ctx.lineTo(x + a, y + b);
+        }
+        ctx.stroke();
+      }
     }
   }
 }
@@ -177,6 +216,9 @@ export default function Relief({
   const shown = useRef<Float32Array | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [hover, setHover] = useState<string | null>(null);
+  // How the person has moved the model: zoomed with the wheel, slid by dragging.
+  const [view, setView] = useState({ zoom: 1, x: 0, y: 0 });
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     const node = stage.current;
@@ -194,15 +236,29 @@ export default function Relief({
     const free = Math.max(320, size.width - insetLeft - insetRight);
     // The corners of the map are open sea: it may run under the windows.
     const tall = size.height - insetBottom;
-    const a = Math.max(1.6, Math.min((free * 1.15) / (2 * N), (tall - 70) / (N + LEVELS * 1.9 * 0.7)));
+    // Sized to fill the space: the empty sea at the corners may run off it.
+    const fit = Math.max(1.6, Math.min((free * 1.32) / (2 * N), (tall - 10) / (N * 0.8 + LEVELS * 1.9 * 0.55)));
+    const a = fit * view.zoom;
     return {
-      cx: insetLeft + free / 2,
-      cy: tall / 2 + LEVELS * a * 0.62,
+      cx: insetLeft + free / 2 + view.x,
+      cy: tall / 2 + LEVELS * a * 0.55 + view.y,
       a,
       b: a / 2,
       step: a * 1.9,
     };
-  }, [size, insetLeft, insetRight, insetBottom]);
+  }, [size, insetLeft, insetRight, insetBottom, view]);
+
+  // The wheel zooms. Listened to directly: React's own wheel listener cannot stop the page scrolling.
+  useEffect(() => {
+    const node = stage.current;
+    if (!node) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      setView((current) => ({ ...current, zoom: Math.min(3, Math.max(0.6, current.zoom * (event.deltaY < 0 ? 1.08 : 0.926))) }));
+    };
+    node.addEventListener('wheel', onWheel, { passive: false });
+    return () => node.removeEventListener('wheel', onWheel);
+  }, []);
 
   // The land moves from where it is to where the scores now put it.
   useEffect(() => {
@@ -214,22 +270,25 @@ export default function Relief({
     node.height = size.height * ratio;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     const palette = sheets(node);
+    const shadow = getComputedStyle(node).getPropertyValue('--relief-shadow').trim() || 'rgba(0,0,0,0.08)';
 
-    const from = shown.current;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!from || still) {
+    // The first time, the land rises from the table.
+    const from = shown.current ?? new Float32Array(target.length);
+    if (still || from === target) {
       shown.current = target;
-      draw(ctx, palette, target, frame, size.width, size.height);
+      draw(ctx, palette, shadow, target, frame, size.width, size.height);
       return;
     }
     const started = performance.now();
     const blend = new Float32Array(target.length);
     let request = 0;
     const tick = (now: number) => {
-      const t = Math.min(1, (now - started) / TWEEN_MS);
+      // The first frame can be stamped a hair before `started`: never go below zero.
+      const t = Math.min(1, Math.max(0, (now - started) / TWEEN_MS));
       const eased = 1 - (1 - t) ** 3;
       for (let k = 0; k < blend.length; k += 1) blend[k] = from[k] + (target[k] - from[k]) * eased;
-      draw(ctx, palette, blend, frame, size.width, size.height);
+      draw(ctx, palette, shadow, blend, frame, size.width, size.height);
       if (t < 1) {
         request = requestAnimationFrame(tick);
       } else {
@@ -241,7 +300,18 @@ export default function Relief({
       cancelAnimationFrame(request);
       shown.current = blend.slice();
     };
-  }, [target, frame, size]);
+    // `frame` is left out on purpose: a change of view redraws below, without a new rise.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, size]);
+
+  // Zooming or sliding redraws the land as it stands.
+  useEffect(() => {
+    const node = canvas.current;
+    const ctx = node?.getContext('2d');
+    if (!node || !ctx || size.width === 0 || !shown.current) return;
+    const shadow = getComputedStyle(node).getPropertyValue('--relief-shadow').trim() || 'rgba(0,0,0,0.08)';
+    draw(ctx, sheets(node), shadow, shown.current, frame, size.width, size.height);
+  }, [frame, size]);
 
   const heightAt = (x: number, y: number) => {
     const i = Math.min(N - 1, Math.max(0, Math.floor(toCell(x))));
@@ -282,11 +352,61 @@ export default function Relief({
       }).join('')
     : '';
 
+  // Anywhere on a mountain points at its nearest summit, not only the dot itself.
+  const nearest = (clientX: number, clientY: number) => {
+    const box = stage.current?.getBoundingClientRect();
+    if (!box) return null;
+    const px = clientX - box.left;
+    const py = clientY - box.top;
+    let best: (typeof summits)[number] | null = null;
+    let distance = 34 * 34;
+    for (const summit of summits) {
+      const d = (summit.x - px) ** 2 + (summit.y - py) ** 2;
+      if (d < distance) {
+        distance = d;
+        best = summit;
+      }
+    }
+    return best;
+  };
+
   return (
-    <div ref={stage} className="relief">
+    <div
+      ref={stage}
+      className={drag.current?.moved ? 'relief relief-dragging' : 'relief'}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        drag.current = { x: event.clientX, y: event.clientY, moved: false };
+      }}
+      onPointerMove={(event) => {
+        const held = drag.current;
+        if (held) {
+          const dx = event.clientX - held.x;
+          const dy = event.clientY - held.y;
+          if (!held.moved && Math.hypot(dx, dy) < 4) return;
+          drag.current = { x: event.clientX, y: event.clientY, moved: true };
+          setView((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
+          return;
+        }
+        const summit = nearest(event.clientX, event.clientY);
+        setHover(summit ? summit.match.id : null);
+      }}
+      onPointerUp={(event) => {
+        const held = drag.current;
+        drag.current = null;
+        if (held?.moved) return;
+        const summit = nearest(event.clientX, event.clientY);
+        if (summit) onSelect(summit.match.id);
+      }}
+      onPointerLeave={() => {
+        drag.current = null;
+        setHover(null);
+      }}
+      onDoubleClick={() => setView({ zoom: 1, x: 0, y: 0 })}
+    >
       <canvas ref={canvas} style={{ width: size.width, height: size.height }} aria-hidden="true" />
       {size.width > 0 && (
-        <svg width={size.width} height={size.height} role="group" aria-label="Offers drawn as summits; the higher, the better the match">
+        <svg width={size.width} height={size.height} role="group" aria-label="Les offres dessinées comme des sommets : plus un sommet est haut, meilleure est la correspondance">
           {route && <path className="relief-route" d={route} />}
 
           {summits
@@ -296,6 +416,7 @@ export default function Relief({
               const active = match.id === selectedId;
               const named = rank < NAMED || active;
               const pole = poles.get(match.id) ?? 0;
+              const lit = match.id === hover && !active;
               const tier = active
                 ? 'relief-summit-active'
                 : rank < NAMED
@@ -306,13 +427,10 @@ export default function Relief({
               return (
                 <g
                   key={match.id}
-                  className={`relief-summit ${tier}`}
+                  className={lit ? `relief-summit relief-summit-lit ${tier}` : `relief-summit ${tier}`}
                   style={{ transform: `translate(${x}px, ${y}px)` }}
                   role="button"
-                  aria-label={`${match.title}, ${match.company}, ${percent(match.score)}% match, rank ${rank + 1}`}
-                  onClick={() => onSelect(match.id)}
-                  onPointerEnter={() => setHover(match.id)}
-                  onPointerLeave={() => setHover(null)}
+                  aria-label={`${match.title}, ${match.company}, ${percent(match.score)} % de correspondance, rang ${rank + 1}`}
                 >
                   <circle className="relief-hit" r="11" />
                   {named && <line className="relief-pole" y2={-pole} />}
@@ -339,7 +457,7 @@ export default function Relief({
             <line y2="-58" />
             <rect x="-13" y="-82" width="26" height="24" rx="12" />
             <text y="-66" textAnchor="middle">
-              {you || 'You'}
+              {you || 'Vous'}
             </text>
             <circle r="3" />
           </g>
@@ -350,29 +468,45 @@ export default function Relief({
         <div className="relief-tip" style={{ left: hovered.x + 12, top: hovered.y - 44 }} role="tooltip">
           <strong>{hovered.match.title}</strong>
           <span>
-            {[hovered.match.company, `${percent(hovered.match.score)}`, `rank ${hovered.rank + 1}`].filter(Boolean).join(' · ')}
+            {[hovered.match.company, `${percent(hovered.match.score)}`, `rang ${hovered.rank + 1}`].filter(Boolean).join(' · ')}
           </span>
         </div>
       )}
+
+      <div className="relief-tools" onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}>
+        <button type="button" aria-label="Agrandir" onClick={() => setView((current) => ({ ...current, zoom: Math.min(3, current.zoom * 1.25) }))}>
+          +
+        </button>
+        <button type="button" aria-label="Réduire" onClick={() => setView((current) => ({ ...current, zoom: Math.max(0.6, current.zoom / 1.25) }))}>
+          −
+        </button>
+        <button type="button" onClick={() => setView({ zoom: 1, x: 0, y: 0 })} disabled={view.zoom === 1 && view.x === 0 && view.y === 0}>
+          Recentrer
+        </button>
+      </div>
 
       <dl className="relief-key">
         <div>
           <dt>
             <span className="relief-key-scale" />
           </dt>
-          <dd>The higher a summit, the better the offer fits you</dd>
+          <dd>Plus un sommet est haut, mieux l’offre vous correspond</dd>
         </div>
         <div>
           <dt>
             <span className="relief-key-flag">01</span>
           </dt>
-          <dd>Your five best offers</dd>
+          <dd>Vos cinq meilleures offres</dd>
         </div>
         <div>
           <dt>
             <span className="relief-key-dot" />
           </dt>
-          <dd>Offers that resemble each other stand together (approximate)</dd>
+          <dd>Les offres qui se ressemblent sont voisines (approximatif)</dd>
+        </div>
+        <div>
+          <dt />
+          <dd>Molette pour zoomer, glisser pour déplacer</dd>
         </div>
       </dl>
     </div>

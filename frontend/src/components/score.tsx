@@ -20,7 +20,7 @@ export function ScoreRing({ score, size = 'medium', label }: ScoreRingProps) {
     <div
       className={`score-ring ${SIZE_CLASS[size]} ${LEVEL_CLASS[scoreLevel(score)]}`}
       role="img"
-      aria-label={label ?? `${value}% match`}
+      aria-label={label ?? `${value} % de correspondance`}
     >
       <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
         <circle className="score-ring-track" cx="20" cy="20" r="17" strokeWidth="3" />
@@ -49,7 +49,7 @@ export function ReasonItem({ reason }: { reason: Reason }) {
         {tone === 'negative' && <CloseIcon className="h-3 w-3" />}
       </span>
       <span>
-        <span className="sr-only">{tone === 'positive' ? 'For: ' : tone === 'negative' ? 'Against: ' : 'Note: '}</span>
+        <span className="sr-only">{tone === 'positive' ? 'Pour : ' : tone === 'negative' ? 'Contre : ' : 'Note : '}</span>
         {reason.text}
       </span>
     </li>
@@ -59,19 +59,20 @@ export function ReasonItem({ reason }: { reason: Reason }) {
 /** The three questions a student asks about an offer; a part the pipeline could not judge is left out. */
 export function subScores(breakdown: Breakdown): { label: string; value: number }[] {
   const parts: { label: string; value: number | null }[] = [
-    { label: 'Profile', value: breakdown.semantic ?? breakdown.text },
-    { label: 'Skills', value: breakdown.skills },
-    { label: 'Domain', value: breakdown.domain },
+    { label: 'Profil', value: breakdown.semantic ?? breakdown.text },
+    { label: 'Compétences', value: breakdown.skills },
+    { label: 'Domaine', value: breakdown.domain },
   ];
   return parts.flatMap((part) => (part.value === null ? [] : [{ label: part.label, value: part.value }]));
 }
 
 const SIGNALS: { key: keyof Breakdown; label: string; hint: string }[] = [
-  { key: 'text', label: 'Keywords', hint: 'Words your CV shares with the offer' },
-  { key: 'semantic', label: 'Meaning', hint: 'Closeness of your profile and the offer in meaning, whatever the wording or language' },
-  { key: 'skills', label: 'Skills', hint: 'Share of the offer’s skills found in your CV' },
-  { key: 'domain', label: 'Domain', hint: 'How well the offer fits your field' },
-  { key: 'rerank', label: 'Second reading', hint: 'A second model read your profile and this offer together' },
+  { key: 'request', label: 'Votre demande', hint: 'Proximité de l’offre avec ce que vous avez demandé' },
+  { key: 'text', label: 'Mots-clés', hint: 'Mots que votre CV partage avec l’offre' },
+  { key: 'semantic', label: 'Sens', hint: 'Proximité de sens entre votre profil et l’offre, quels que soient les mots ou la langue' },
+  { key: 'skills', label: 'Compétences', hint: 'Part des compétences de l’offre présentes dans votre CV' },
+  { key: 'domain', label: 'Domaine', hint: 'Adéquation de l’offre avec votre domaine' },
+  { key: 'rerank', label: 'Seconde lecture', hint: 'Un second modèle a lu votre profil et cette offre ensemble' },
 ];
 
 /** Every raw signal behind a score, as labelled bars. Signals that could not be computed are left out. */

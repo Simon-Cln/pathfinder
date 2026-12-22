@@ -10,13 +10,28 @@ const EMPTY: UserSettings = {
   location: '',
   strictLocation: false,
   country: 'FR',
-  internships: true,
-  apprenticeships: true,
+  contracts: ['internship', 'apprenticeship'],
+  experience: '',
+  onboarded: false,
 };
 const listeners = new Set<() => void>();
 
 let cachedRaw: string | null = null;
 let cachedValue: UserSettings = EMPTY;
+
+/** Settings saved before contracts became a list held two booleans instead. */
+function migrate(stored: Record<string, unknown>): UserSettings {
+  const merged = { ...EMPTY, ...stored } as UserSettings & { internships?: boolean; apprenticeships?: boolean };
+  if (!Array.isArray(stored.contracts)) {
+    const old = [merged.internships !== false && 'internship', merged.apprenticeships !== false && 'apprenticeship'];
+    merged.contracts = old.filter((item): item is string => Boolean(item));
+    // Someone who already had settings has, in effect, answered the first-visit questions.
+    merged.onboarded = true;
+  }
+  delete merged.internships;
+  delete merged.apprenticeships;
+  return merged;
+}
 
 function read(): UserSettings {
   let raw: string | null = null;
@@ -29,7 +44,7 @@ function read(): UserSettings {
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     try {
-      cachedValue = raw ? { ...EMPTY, ...JSON.parse(raw) } : EMPTY;
+      cachedValue = raw ? migrate(JSON.parse(raw)) : EMPTY;
     } catch {
       cachedValue = EMPTY;
     }

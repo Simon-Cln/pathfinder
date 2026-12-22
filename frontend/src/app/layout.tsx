@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'PathFinder – Find where you fit',
-  description: 'Drop your CV, see the internships that fit you and exactly why.',
+  title: 'PathFinder – Trouvez votre place',
+  description: 'Déposez votre CV, voyez les offres qui vous correspondent et pourquoi.',
 };
 
 // Applied before first paint, so a saved or system dark theme never flashes light.
@@ -12,7 +12,7 @@ const themeScript = `try{var t=localStorage.getItem('pathfinder:theme');if(!t){t
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="fr" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

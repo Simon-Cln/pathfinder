@@ -94,3 +94,12 @@ offers worth applying to sit in a row of cards along the bottom.
 
 The home page's first screen is a contour map cut in four by two hairlines: title, drop target,
 sample CVs, and the map itself; the bar floats over it.
+
+## Fifth pass: a relief one can handle
+
+| Id | Requirement |
+|---|---|
+| OD-40 | The wheel zooms the relief, dragging slides it, a double click or "Recentrer" puts it back. Three buttons do the same without a wheel. |
+| OD-41 | Anywhere on a mountain answers for its nearest summit: hovering lights it and shows title, company, score and rank; a click selects it. |
+| OD-42 | The land casts a shadow, each terrace edge that drops catches the light, and the land rises from the table the first time it is drawn (not with reduced motion). |
+| OD-43 | The field `angle` of the first map is gone from the API: nothing read it any more. |

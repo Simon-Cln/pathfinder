@@ -17,9 +17,9 @@ export default function Tracker({ applications, available, onStatus, onSelect }:
   if (all.length === 0) {
     return (
       <div className="tracker tracker-empty">
-        <p className="detail-lead">Nothing followed yet.</p>
+        <p className="detail-lead">Rien de suivi pour l’instant.</p>
         <p className="muted">
-          Open an offer, go to Prepare and mark it “To send”. It stays here, in this browser, with where it stands.
+          Ouvrez une offre, allez dans Préparer et marquez-la « À envoyer ». Elle reste ici, avec son étape.
         </p>
       </div>
     );
@@ -53,7 +53,7 @@ export default function Tracker({ applications, available, onStatus, onSelect }:
                   </div>
                   <select
                     className="tracker-status"
-                    aria-label={`Stage of the application to ${application.company || application.title}`}
+                    aria-label={`Étape de la candidature : ${application.company || application.title}`}
                     value={application.status}
                     onChange={(event) => onStatus(application, event.target.value as ApplicationStatus)}
                   >
@@ -69,8 +69,8 @@ export default function Tracker({ applications, available, onStatus, onSelect }:
                       href={application.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label="Open the posting"
-                      title="Open the posting"
+                      aria-label="Ouvrir l’annonce"
+                      title="Ouvrir l’annonce"
                     >
                       <ExternalLinkIcon className="h-3.5 w-3.5" />
                     </a>
@@ -78,8 +78,8 @@ export default function Tracker({ applications, available, onStatus, onSelect }:
                   <button
                     type="button"
                     className="icon-button icon-button-small"
-                    aria-label="Stop following this application"
-                    title="Stop following"
+                    aria-label="Ne plus suivre cette candidature"
+                    title="Ne plus suivre"
                     onClick={() => onStatus(application, null)}
                   >
                     <CloseIcon className="h-3.5 w-3.5" />

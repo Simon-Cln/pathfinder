@@ -1,0 +1,22 @@
+# 009 – Tasks
+
+- [x] T01 Kinds of contract: VIE, permanent, fixed-term (PL-05, PL-06)
+- [x] T02 Corrected profile accepted by the API (PL-04)
+- [x] T03 First-visit questions (PL-01)
+- [x] T04 Profile page (PL-02, PL-03)
+- [x] T05 Interface in French (PL-07)
+- [x] T12 Full-screen journey with eight ways (PL-01)
+- [x] T13 Open on the person's space, home page on request (PL-08)
+- [x] T14 No catalogue figures in the interface (PL-09)
+- [x] T17 Sign-in at the start of the journey; opening screen while a space is prepared (PL-08, PL-10)
+- [x] T18 Experience level asked, offers asking for much more left out (PL-11)
+- [x] T19 Interface rules applied to the journey, the cards, the home page (UI-01 to UI-07)
+- [x] T20 Page state moved to hooks: `useEntry`, `useRanking`, `useProfileView`; dead code removed
+- [ ] T15 Searches for CIFRE theses, freelance missions and student jobs (calls budget to revisit)
+- [ ] T16 Translate sign-in errors returned by the account service; show the field in French ("Other")
+- [ ] T06 Pages with their own addresses: search, applications, profile, account
+- [ ] T07 Accounts exercised end to end (spec 008, T05 to T07): needs the project's `anon` key in `frontend/.env.local` and `supabase/schema.sql` run
+- [ ] T08 Forgotten password, email confirmation, full account deletion
+- [ ] T09 A source where VIE offers live (Business France's Civiweb has no public API: to be looked into)
+- [ ] T10 Fields beyond Data, Cybersecurity and Software
+- [ ] T11 Hosting: where the analysis service runs (two models, about 1 GB)

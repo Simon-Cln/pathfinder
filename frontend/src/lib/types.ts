@@ -22,6 +22,8 @@ export interface ChecklistItem {
 
 export interface Profile {
   name: string;
+  /** Job title written under the name, when the CV has one. */
+  headline: string;
   education: string;
   skills: string[];
   experiences: Entry[];
@@ -41,6 +43,8 @@ export interface Breakdown {
   domain: number;
   /** Cross-encoder relevance; null when the re-ranker did not run. */
   rerank: number | null;
+  /** Closeness to what the user asked for in their own words; null without a request. */
+  request: number | null;
 }
 
 export interface Reason {
@@ -67,13 +71,13 @@ export interface Match {
   breakdown: Breakdown;
   matched_skills: string[];
   missing_skills: string[];
+  /** Asked for, not stated in the CV, but one step from a skill it states (counts for half). */
+  implied_skills: { skill: string; source: string }[];
   /** True when the offer listed no skills and they were read from its text. */
   skills_inferred: boolean;
   location_match: boolean;
   /** The score put into words: what speaks for the offer and against it. */
   reasons: Reason[];
-  /** Direction on the map, in radians: offers with similar content point the same way. */
-  angle: number;
   /** Position on the map (about -1.25 to 1.25): offers with similar content are close. */
   x: number;
   y: number;
@@ -81,7 +85,16 @@ export interface Match {
   offer_domain: Domain;
   /** ISO country code, empty when the location does not say. */
   country: string;
-  contract: 'internship' | 'apprenticeship' | 'student_job' | 'other';
+  contract:
+    | 'internship'
+    | 'apprenticeship'
+    | 'student_job'
+    | 'vie'
+    | 'permanent'
+    | 'fixed_term'
+    | 'thesis'
+    | 'freelance'
+    | 'other';
   remote: boolean;
   /** Language the offer is written in. */
   language: string;
@@ -103,6 +116,8 @@ export interface RankingWeights {
   domain: number;
   rerank: number;
   location_bonus: number;
+  /** Weight of the user's own request, when there is one. */
+  request: number;
   /** Skill coverage credited to an offer that names no skill. */
   assumed_coverage: number;
 }
@@ -125,6 +140,10 @@ export interface Analysis {
   /** Offers left out, by the first constraint they fail: contract, country, place, language, age. */
   excluded: Record<string, number>;
   shortlist: Shortlist;
+  /** What the user asked for, as it was used for this ranking. */
+  request: string;
+  /** The things the request names, and how many of the offers name each. */
+  request_terms: { term: string; offers: number }[];
 }
 
 export interface UserSettings {
@@ -135,8 +154,21 @@ export interface UserSettings {
   strictLocation: boolean;
   /** `FR`, or `any` for no constraint. */
   country: string;
-  internships: boolean;
-  apprenticeships: boolean;
+  /** Kinds of contract wanted: internship, apprenticeship, vie, permanent, fixed_term. */
+  contracts: string[];
+  /** Where the person stands: a key of EXPERIENCE, or '' when they have not said. */
+  experience: string;
+  /** True once the first-visit questions have been answered. */
+  onboarded: boolean;
+}
+
+/** What the person corrected on their profile; it wins over what is read from the CV. */
+export interface ProfileEdits {
+  name: string;
+  headline: string;
+  education: string;
+  addSkills: string[];
+  removeSkills: string[];
 }
 
 export type ApplicationStatus = 'to_send' | 'sent' | 'follow_up' | 'interview' | 'closed';
@@ -159,6 +191,11 @@ export interface Tracking {
   fresh: Set<string>;
   applications: Record<string, Application>;
   onStatus: (offer: Pick<Match, 'id' | 'title' | 'company' | 'url'>, status: ApplicationStatus | null) => void;
+  /** The user's own verdict on offers of this CV: relevant or not. */
+  judged: Record<string, boolean>;
+  onJudge: (match: Match, relevant: boolean | null) => void;
+  /** Downloads the verdicts as a file the evaluation command reads. */
+  onExportJudgments: () => void;
 }
 
 export interface OfferSummary {

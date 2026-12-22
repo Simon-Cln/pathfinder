@@ -21,10 +21,10 @@ import type { Match, Tracking } from '@/lib/types';
 export type DetailTab = 'match' | 'prepare' | 'letter' | 'offer';
 
 const TABS: { key: DetailTab; label: string; hint: string }[] = [
-  { key: 'match', label: 'Match', hint: '1' },
-  { key: 'prepare', label: 'Prepare', hint: '2' },
-  { key: 'letter', label: 'Letter', hint: '3' },
-  { key: 'offer', label: 'Offer', hint: '4' },
+  { key: 'match', label: 'Adéquation', hint: '1' },
+  { key: 'prepare', label: 'Préparer', hint: '2' },
+  { key: 'letter', label: 'Lettre', hint: '3' },
+  { key: 'offer', label: 'Offre', hint: '4' },
 ];
 
 interface OfferDetailProps {
@@ -49,14 +49,15 @@ function Letter({ match, letter, onWrite }: { match: Match; letter: LetterState 
   if (!letter) {
     return (
       <div className="letter-empty">
-        <p className="detail-lead">A cover letter for this offer, drafted from your CV.</p>
+        <p className="detail-lead">Une lettre de motivation pour cette offre, rédigée à partir de votre CV.</p>
         <p className="muted">
-          It quotes the skills this offer asks for that your CV shows, your most relevant experience and project, and
-          names what you would still need to learn. Nothing is invented: a part your CV does not cover is left out.
+          Elle cite les compétences demandées par l’offre que montre votre CV, votre expérience et votre projet les
+          plus pertinents, et nomme ce qu’il vous resterait à apprendre. Rien n’est inventé : une partie que votre CV
+          ne couvre pas est omise.
         </p>
         <button type="button" className="button" onClick={onWrite}>
           <BoltIcon className="h-4 w-4" />
-          Write the letter
+          Rédiger la lettre
         </button>
       </div>
     );
@@ -64,7 +65,7 @@ function Letter({ match, letter, onWrite }: { match: Match; letter: LetterState 
   if (letter.status === 'loading') {
     return (
       <p className="muted" role="status">
-        Writing your cover letter…
+        Rédaction de votre lettre de motivation…
       </p>
     );
   }
@@ -76,7 +77,7 @@ function Letter({ match, letter, onWrite }: { match: Match; letter: LetterState 
           {letter.message}
         </p>
         <button type="button" className="ghost-button" onClick={onWrite}>
-          Try again
+          Réessayer
         </button>
       </div>
     );
@@ -95,7 +96,7 @@ function Letter({ match, letter, onWrite }: { match: Match; letter: LetterState 
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `cover-letter-${slugify(match.company || match.title)}.txt`;
+    link.download = `lettre-de-motivation-${slugify(match.company || match.title)}.txt`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -103,19 +104,54 @@ function Letter({ match, letter, onWrite }: { match: Match; letter: LetterState 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="muted">A template in French, built from your CV. Review it before sending.</p>
+        <p className="muted">Un modèle construit à partir de votre CV. Relisez-le avant de l’envoyer.</p>
         <div className="flex gap-2">
           <button type="button" className="ghost-button" onClick={copy}>
             {copied ? <CheckIcon className="h-4 w-4" /> : <CopyIcon className="h-4 w-4" />}
-            <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+            <span aria-live="polite">{copied ? 'Copié' : 'Copier'}</span>
           </button>
           <button type="button" className="ghost-button" onClick={download}>
             <DownloadIcon className="h-4 w-4" />
-            Download
+            Télécharger
           </button>
         </div>
       </div>
       <div className="letter-paper">{text}</div>
+    </div>
+  );
+}
+
+/** The user's own verdict on the offer. It changes nothing on screen: it is what the ranking is measured against. */
+function Verdict({ match, tracking }: { match: Match; tracking: Tracking }) {
+  const verdict = tracking.judged[match.id];
+  const count = Object.keys(tracking.judged).length;
+  const choice = (value: boolean, label: string) => (
+    <button
+      type="button"
+      aria-pressed={verdict === value}
+      className={verdict === value ? 'segmented-item segmented-item-active' : 'segmented-item'}
+      onClick={() => tracking.onJudge(match, verdict === value ? null : value)}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="verdict">
+      <span>Candidateriez-vous ?</span>
+      <div className="segmented" role="group" aria-label="Cette offre vous correspond-elle ?">
+        {choice(true, 'Oui')}
+        {choice(false, 'Non')}
+      </div>
+      {count > 0 && (
+        <button
+          type="button"
+          className="link-button"
+          onClick={tracking.onExportJudgments}
+          title="Télécharge vos réponses avec le texte de ce CV, pour mesurer le classement avec pathfinder-eval --judged"
+        >
+          {count} {count > 1 ? 'réponses' : 'réponse'} · exporter
+        </button>
+      )}
     </div>
   );
 }
@@ -128,8 +164,8 @@ function Prepare({ match, tracking, onLetter }: { match: Match; tracking: Tracki
   return (
     <>
       <section>
-        <p className="section-label">Where this application stands</p>
-        <div className="segmented" role="group" aria-label="Stage of this application">
+        <p className="section-label">Où en est cette candidature</p>
+        <div className="segmented" role="group" aria-label="Étape de cette candidature">
           {STATUSES.map(({ key, label }) => (
             <button
               key={key}
@@ -143,13 +179,13 @@ function Prepare({ match, tracking, onLetter }: { match: Match; tracking: Tracki
           ))}
         </div>
         <p className="field-hint">
-          {status ? 'Followed in the Applications window. Click the stage again to stop.' : 'Pick a stage to follow this application.'}
+          {status ? 'Suivie dans la fenêtre Candidatures. Cliquez de nouveau sur l’étape pour arrêter.' : 'Choisissez une étape pour suivre cette candidature.'}
         </p>
       </section>
 
       <section>
         <p className="section-label">
-          Put forward <span className="numeric">{match.matched_skills.length}</span>
+          À mettre en avant <span className="numeric">{match.matched_skills.length}</span>
         </p>
         {match.matched_skills.length > 0 ? (
           <>
@@ -161,19 +197,19 @@ function Prepare({ match, tracking, onLetter }: { match: Match; tracking: Tracki
                 </li>
               ))}
             </ul>
-            <p className="field-hint">The offer asks for these and your CV has them: name them first, in its words.</p>
+            <p className="field-hint">L’offre les demande et votre CV les contient : citez-les en premier, avec ses mots.</p>
           </>
         ) : (
           <p className="muted">
-            None of the skills this offer names is in your CV. The match comes from what the offer describes: say in
-            the letter why the role fits your path.
+            Aucune des compétences citées par l’offre n’est dans votre CV. La correspondance vient de ce que l’offre
+            décrit : dites dans la lettre pourquoi le poste s’inscrit dans votre parcours.
           </p>
         )}
       </section>
 
       {match.evidence.length > 0 && (
         <section>
-          <p className="section-label">Already in your CV</p>
+          <p className="section-label">Déjà dans votre CV</p>
           <ul className="evidence">
             {match.evidence.map((item) => (
               <li key={`${item.skill}-${item.text}`}>
@@ -182,16 +218,37 @@ function Prepare({ match, tracking, onLetter }: { match: Match; tracking: Tracki
               </li>
             ))}
           </ul>
-          <p className="field-hint">Lines quoted from your CV as you wrote them. Move them up for this application.</p>
+          <p className="field-hint">Lignes reprises de votre CV, telles que vous les avez écrites. Remontez-les pour cette candidature.</p>
         </section>
       )}
 
       {unbacked.length > 0 && (
         <section>
-          <p className="section-label">Listed, but not shown</p>
+          <p className="section-label">Citées, mais pas démontrées</p>
           <p className="muted">
-            {unbacked.join(', ')}: your CV lists {unbacked.length === 1 ? 'it' : 'them'}, but no experience or project
-            line shows where you used {unbacked.length === 1 ? 'it' : 'them'}. If you did, add that line.
+            {unbacked.join(', ')} : votre CV {unbacked.length === 1 ? 'la cite' : 'les cite'}, mais aucune ligne
+            d’expérience ou de projet ne montre où vous {unbacked.length === 1 ? 'l’avez utilisée' : 'les avez utilisées'}.
+            Si c’est le cas, ajoutez cette ligne.
+          </p>
+        </section>
+      )}
+
+      {match.implied_skills.length > 0 && (
+        <section>
+          <p className="section-label">
+            Proche de ce que vous faites <span className="numeric">{match.implied_skills.length}</span>
+          </p>
+          <ul className="evidence">
+            {match.implied_skills.map((item) => (
+              <li key={item.skill}>
+                <span className="tag tag-close">{item.skill}</span>
+                <span>votre CV cite {item.source}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="field-hint">
+            L’offre les demande et votre CV ne les écrit pas, mais il montre quelque chose qui y mène. Si vous les
+            connaissez, ajoutez-les à votre CV : elles comptent davantage une fois écrites.
           </p>
         </section>
       )}
@@ -199,7 +256,7 @@ function Prepare({ match, tracking, onLetter }: { match: Match; tracking: Tracki
       {match.missing_skills.length > 0 && (
         <section>
           <p className="section-label">
-            Asked for, not in your CV <span className="numeric">{match.missing_skills.length}</span>
+            Demandées, absentes de votre CV <span className="numeric">{match.missing_skills.length}</span>
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {match.missing_skills.map((skill) => (
@@ -209,15 +266,15 @@ function Prepare({ match, tracking, onLetter }: { match: Match; tracking: Tracki
             ))}
           </ul>
           <p className="field-hint">
-            Do not claim them. If you have used one, add it to your CV with where; otherwise the letter says you are
-            ready to learn it.
+            Ne les revendiquez pas. Si vous en avez utilisé une, ajoutez-la à votre CV en précisant où ; sinon la
+            lettre dit que vous êtes prêt à l’apprendre.
           </p>
         </section>
       )}
 
       <button type="button" className="button self-start" onClick={onLetter}>
         <BoltIcon className="h-4 w-4" />
-        Write the letter
+        Rédiger la lettre
       </button>
     </>
   );
@@ -226,15 +283,16 @@ function Prepare({ match, tracking, onLetter }: { match: Match; tracking: Tracki
 export default function OfferDetail({ match, tab, letter, tracking, onTab, onWriteLetter, onBack }: OfferDetailProps) {
   const status = tracking.applications[match.id]?.status;
   const matched = new Set(match.matched_skills);
+  const close = new Map(match.implied_skills.map((item) => [item.skill, item.source]));
   const skills = [...new Set(match.required_skills)];
   const posted = shortDate(match.posted_at);
 
   return (
-    <section className="pane detail-pane" aria-label={`Offer: ${match.title}`}>
+    <section className="pane detail-pane" aria-label={`Offre : ${match.title}`}>
       <header className="detail-head">
         <button type="button" className="ghost-button detail-back" onClick={onBack}>
           <ArrowLeftIcon className="h-4 w-4" />
-          All offers
+          Toutes les offres
         </button>
         <div className="flex items-start gap-4">
           <ScoreRing score={match.score} size="large" />
@@ -256,19 +314,20 @@ export default function OfferDetail({ match, tab, letter, tracking, onTab, onWri
               )}
             </p>
             <p className="detail-tags">
-              {tracking.fresh.has(match.id) && <span className="tag tag-accent">New</span>}
+              {tracking.fresh.has(match.id) && <span className="tag tag-accent">Nouvelle</span>}
               {status && <span className="tag tag-accent">{STATUSES.find((s) => s.key === status)?.label}</span>}
               {CONTRACT_LABELS[match.contract] && <span className="tag">{CONTRACT_LABELS[match.contract]}</span>}
-              {match.remote && <span className="tag">Remote</span>}
-              {match.location_match && <span className="tag">Your area</span>}
+              {match.remote && <span className="tag">Télétravail</span>}
+              {match.location_match && <span className="tag">Votre zone</span>}
               {match.source && <span className="tag">{match.source}</span>}
               {match.experience_level && <span className="tag">{match.experience_level}</span>}
-              {posted && <span className="tag">Posted {posted}</span>}
+              {posted && <span className="tag">Publiée le {posted}</span>}
             </p>
           </div>
         </div>
+        <Verdict match={match} tracking={tracking} />
         <div className="detail-bar">
-          <div className="tabs" role="tablist" aria-label="Offer sections">
+          <div className="tabs" role="tablist" aria-label="Sections de l’offre">
             {TABS.map(({ key, label, hint }) => (
               <button
                 key={key}
@@ -285,13 +344,13 @@ export default function OfferDetail({ match, tab, letter, tracking, onTab, onWri
           </div>
           {match.url && (
             <a
-              className="ghost-button"
+              className="ghost-button detail-open"
               href={match.url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Open the original posting"
+              aria-label="Ouvrir l’annonce d’origine"
             >
-              Open
+              Ouvrir
               <ExternalLinkIcon className="h-3.5 w-3.5" />
             </a>
           )}
@@ -304,14 +363,14 @@ export default function OfferDetail({ match, tab, letter, tracking, onTab, onWri
             <div className="subscores">
               {subScores(match.breakdown).map(({ label, value }) => (
                 <div key={label} className="subscore">
-                  <ScoreRing score={value} label={`${label}: ${percent(value)}%`} />
+                  <ScoreRing score={value} label={`${label} : ${percent(value)} %`} />
                   <span>{label}</span>
                 </div>
               ))}
             </div>
 
             <section>
-              <p className="section-label">Why this match</p>
+              <p className="section-label">Pourquoi cette correspondance</p>
               <ul className="space-y-2">
                 {match.reasons.map((reason) => (
                   <ReasonItem key={reason.text} reason={reason} />
@@ -322,7 +381,7 @@ export default function OfferDetail({ match, tab, letter, tracking, onTab, onWri
             {skills.length > 0 && (
               <section>
                 <p className="section-label">
-                  {match.skills_inferred ? 'Skills mentioned in the offer' : 'Required skills'}{' '}
+                  {match.skills_inferred ? 'Compétences citées dans l’offre' : 'Compétences demandées'}{' '}
                   <span className="numeric">
                     {match.matched_skills.length}/{skills.length}
                   </span>
@@ -332,6 +391,10 @@ export default function OfferDetail({ match, tab, letter, tracking, onTab, onWri
                     matched.has(skill) ? (
                       <li key={skill} className="tag tag-have">
                         <CheckIcon className="h-3 w-3" />
+                        {skill}
+                      </li>
+                    ) : close.has(skill) ? (
+                      <li key={skill} className="tag tag-close" title={`Pas écrit dans votre CV, mais vous citez ${close.get(skill)}`}>
                         {skill}
                       </li>
                     ) : (
@@ -345,7 +408,7 @@ export default function OfferDetail({ match, tab, letter, tracking, onTab, onWri
             )}
 
             <section>
-              <p className="section-label">How the score is built</p>
+              <p className="section-label">Comment le score est construit</p>
               <SignalBars breakdown={match.breakdown} />
             </section>
           </>
@@ -369,11 +432,11 @@ export default function OfferDetail({ match, tab, letter, tracking, onTab, onWri
             {match.description ? (
               <p className="offer-text">{match.description}</p>
             ) : (
-              <p className="muted">This source gives no description for the offer.</p>
+              <p className="muted">Cette source ne donne pas de description de l’offre.</p>
             )}
             {match.url && (
               <a className="ghost-button" href={match.url} target="_blank" rel="noopener noreferrer">
-                Read the full posting at {match.source || 'the source'}
+                Lire l’annonce complète sur {match.source || 'la source'}
                 <ExternalLinkIcon className="h-3.5 w-3.5" />
               </a>
             )}

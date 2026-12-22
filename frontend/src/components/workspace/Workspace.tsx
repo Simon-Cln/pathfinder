@@ -119,10 +119,10 @@ export default function Workspace({
 
       {analysis.matches.length === 0 ? (
         <section className="pane empty-pane">
-          <h2>No matching internship</h2>
+          <h2>Aucune offre correspondante</h2>
           <p>{analysis.message}</p>
           <button type="button" className="button" onClick={onNewAnalysis}>
-            Try another CV
+            Essayer un autre CV
           </button>
         </section>
       ) : (
@@ -157,22 +157,22 @@ export default function Workspace({
         </>
       )}
 
-      <footer className="shortcuts" aria-label="Keyboard shortcuts">
+      <footer className="shortcuts" aria-label="Raccourcis clavier">
         <span>
           <kbd>J</kbd>
-          <kbd>K</kbd> move
+          <kbd>K</kbd> naviguer
         </span>
         <span>
-          <kbd>/</kbd> filter
+          <kbd>/</kbd> filtrer
         </span>
         <span>
-          <kbd>L</kbd> write letter
+          <kbd>L</kbd> rédiger la lettre
         </span>
         <span>
-          <kbd>O</kbd> open posting
+          <kbd>O</kbd> ouvrir l’annonce
         </span>
         <span>
-          <kbd>⌘K</kbd> all actions
+          <kbd>⌘K</kbd> toutes les actions
         </span>
       </footer>
 
@@ -184,13 +184,13 @@ export default function Workspace({
       )}
 
       {showText && (
-        <Dialog label={`Text read from ${analysis.file_name}`} onClose={() => setShowText(false)}>
+        <Dialog label={`Texte lu dans ${analysis.file_name}`} onClose={() => setShowText(false)}>
           <header className="dialog-header">
             <div className="min-w-0">
               <h2 className="truncate">{analysis.file_name}</h2>
-              <p className="muted">The text PathFinder extracted and worked from.</p>
+              <p className="muted">Le texte que PathFinder a extrait et utilisé.</p>
             </div>
-            <button type="button" className="icon-button" aria-label="Close" onClick={() => setShowText(false)}>
+            <button type="button" className="icon-button" aria-label="Fermer" onClick={() => setShowText(false)}>
               <CloseIcon className="h-4 w-4" />
             </button>
           </header>

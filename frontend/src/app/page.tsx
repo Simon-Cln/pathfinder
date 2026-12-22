@@ -1,9 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import AccountDialog from '@/components/AccountDialog';
 import CommandPalette, { type Command } from '@/components/CommandPalette';
+import ProfilePage from '@/components/ProfilePage';
 import Desk from '@/components/desk/Desk';
 import Home from '@/components/home/Home';
+import Journey from '@/components/Journey';
+import Opening from '@/components/Opening';
 import {
   BoltIcon,
   DocumentIcon,
@@ -19,59 +23,55 @@ import { toggleTheme } from '@/components/ThemeToggle';
 import TopBar from '@/components/TopBar';
 import type { DetailTab } from '@/components/workspace/OfferDetail';
 import Workspace from '@/components/workspace/Workspace';
-import { useApplications } from '@/hooks/useApplications';
+import { useAccount } from '@/hooks/useAccount';
+import { useEntry } from '@/hooks/useEntry';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { useSeenOffers } from '@/hooks/useSeenOffers';
+import { useProfileEdits } from '@/hooks/useProfileEdits';
+import { useProfileView } from '@/hooks/useProfileView';
+import { useRanking } from '@/hooks/useRanking';
+import { useRequest } from '@/hooks/useRequest';
+import { useSavedCv } from '@/hooks/useSavedCv';
 import { useService } from '@/hooks/useService';
 import { useSettings } from '@/hooks/useSettings';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { ACCEPTED_EXTENSIONS } from '@/lib/api';
-import { defaultMix, type Mix, rescore } from '@/lib/scoring';
-import { describeExcluded, shortlisted } from '@/lib/shortlist';
-import type { Tracking } from '@/lib/types';
+import { textFile } from '@/lib/files';
 
 export default function Page() {
   const [settings, saveSettings] = useSettings();
   const service = useService();
-  const workspace = useWorkspace(settings);
+  const [request, saveRequest] = useRequest();
+  const [edits, saveEdits] = useProfileEdits();
+  const account = useAccount();
+  const { cv: savedCv, save: saveCv } = useSavedCv();
+  const workspace = useWorkspace(settings, request, edits);
+  const { analysis: rawAnalysis, phase, selectedId, analyze, writeLetter, select, reset } = workspace;
+  const { analysis, mix, baseMix, setMix, tracking } = useRanking(rawAnalysis);
+  const profile = useProfileView();
+  const entry = useEntry({
+    account,
+    settings,
+    savedCv,
+    health: service.health,
+    phase,
+    error: workspace.error,
+    analyze,
+  });
+  const { landing, setLanding } = entry;
+
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [tab, setTab] = useState<DetailTab>('match');
   const fileInput = useRef<HTMLInputElement>(null);
-
-  const { analysis: rawAnalysis, phase, selectedId, analyze, writeLetter, select, reset } = workspace;
   // Wide screens get the map and its floating windows; narrow ones the list-and-detail layout.
   const wide = useMediaQuery('(min-width: 1024px)');
 
-  // The mix set on the faders, kept only for the analysis it was set on.
-  const [mixState, setMixState] = useState<{ analysis: unknown; mix: Mix } | null>(null);
-  const baseMix = useMemo(() => (rawAnalysis ? defaultMix(rawAnalysis.weights) : null), [rawAnalysis]);
-  const mix = mixState && mixState.analysis === rawAnalysis ? mixState.mix : baseMix;
-  // Every screen reads the offers re-scored under the current mix, best first.
-  const analysis = useMemo(() => {
-    if (!rawAnalysis || !mix) return rawAnalysis;
-    const left = describeExcluded(rawAnalysis.excluded);
-    return {
-      ...rawAnalysis,
-      matches: rescore(rawAnalysis.matches, mix, rawAnalysis.weights),
-      // Nothing to show because of the filters, not because of the CV: say which ones.
-      message:
-        rawAnalysis.matches.length === 0 && left
-          ? `Of the ${rawAnalysis.offers_total} offers available, ${left}. Widen what you are looking for in Settings, or switch on a source that covers it.`
-          : rawAnalysis.message,
-    };
-  }, [rawAnalysis, mix]);
-  const fresh = useSeenOffers(rawAnalysis);
-  const { applications, setStatus } = useApplications();
-  const tracking = useMemo<Tracking>(
-    () => ({
-      shortlisted: analysis ? shortlisted(analysis.matches, analysis.shortlist) : new Set<string>(),
-      fresh,
-      applications,
-      onStatus: setStatus,
-    }),
-    [analysis, fresh, applications, setStatus],
-  );
+  // The text of the CV is kept so it does not have to be dropped again next time.
+  useEffect(() => {
+    if (rawAnalysis) saveCv({ name: rawAnalysis.file_name, text: rawAnalysis.cv_text });
+  }, [rawAnalysis, saveCv]);
+
   const selected = analysis?.matches.find((match) => match.id === selectedId) ?? null;
   const inWorkspace = Boolean(analysis && phase === 'workspace');
 
@@ -98,8 +98,8 @@ export default function Page() {
     if (selected) {
       list.push({
         id: 'letter',
-        group: 'This offer',
-        label: `Write a cover letter for ${selected.company || selected.title}`,
+        group: 'Cette offre',
+        label: `Rédiger une lettre de motivation pour ${selected.company || selected.title}`,
         icon: <BoltIcon className="h-4 w-4" />,
         hint: 'L',
         run: () => {
@@ -110,8 +110,8 @@ export default function Page() {
       if (selected.url) {
         list.push({
           id: 'open',
-          group: 'This offer',
-          label: 'Open the original posting',
+          group: 'Cette offre',
+          label: 'Ouvrir l’annonce d’origine',
           icon: <ExternalLinkIcon className="h-4 w-4" />,
           hint: 'O',
           run: () => window.open(selected.url, '_blank', 'noopener,noreferrer'),
@@ -121,7 +121,7 @@ export default function Page() {
     list.push({
       id: 'upload',
       group: 'CV',
-      label: 'Analyse a CV from a file…',
+      label: 'Analyser un CV depuis un fichier…',
       icon: <UploadIcon className="h-4 w-4" />,
       run: () => fileInput.current?.click(),
     });
@@ -129,16 +129,16 @@ export default function Page() {
       list.push({
         id: `sample-${sample.id}`,
         group: 'CV',
-        label: `Try the sample: ${sample.label}`,
+        label: `Essayer l’exemple : ${sample.label}`,
         icon: <DocumentIcon className="h-4 w-4" />,
-        run: () => void analyze(new File([sample.text], `sample-${sample.id}.txt`, { type: 'text/plain' })),
+        run: () => void analyze(textFile(`exemple-${sample.id}`, sample.text)),
       });
     }
     if (analysis) {
       list.push({
         id: 'reset',
         group: 'CV',
-        label: 'Close this analysis',
+        label: 'Fermer cette analyse',
         icon: <PlusIcon className="h-4 w-4" />,
         run: reset,
       });
@@ -146,8 +146,8 @@ export default function Page() {
     if (health?.offers.live) {
       list.push({
         id: 'refresh',
-        group: 'Offers',
-        label: 'Fetch the live offers again',
+        group: 'Offres',
+        label: 'Actualiser les offres en direct',
         icon: <RefreshIcon className="h-4 w-4" />,
         run: () => void refresh(),
       });
@@ -155,15 +155,15 @@ export default function Page() {
     list.push(
       {
         id: 'settings',
-        group: 'App',
-        label: 'Settings: what you are looking for, name, email',
+        group: 'Application',
+        label: 'Réglages : ce que vous cherchez, nom, e-mail',
         icon: <SettingsIcon className="h-4 w-4" />,
         run: () => setSettingsOpen(true),
       },
       {
         id: 'theme',
-        group: 'App',
-        label: 'Switch between light and dark',
+        group: 'Application',
+        label: 'Basculer entre thème clair et thème sombre',
         icon: <MoonIcon className="h-4 w-4" />,
         run: toggleTheme,
       },
@@ -172,14 +172,31 @@ export default function Page() {
   }, [selected, analysis, samples, health, refresh, analyze, writeLetter, reset]);
 
   return (
-    <div className={inWorkspace && wide ? 'app app-desk' : 'app'}>
+    <div className={inWorkspace && wide && !profile.open ? 'app app-desk' : 'app'}>
+      {(inWorkspace || landing || profile.open) && (
       <TopBar
         service={service}
-        mode={inWorkspace ? 'app' : 'home'}
+        mode={inWorkspace || profile.open ? 'app' : 'home'}
         onPrimary={inWorkspace ? reset : () => fileInput.current?.click()}
+        onHome={() => {
+          profile.close();
+          setLanding(true);
+          reset();
+        }}
+        showAsk={inWorkspace && !profile.open}
+        request={request}
+        refining={workspace.refining}
+        onRequest={(next) => {
+          saveRequest(next);
+          void workspace.refine(next);
+        }}
         onOpenPalette={() => setPaletteOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
+        account={account.available ? account.email : undefined}
+        onOpenProfile={profile.show}
+        onOpenAccount={() => setAccountOpen(true)}
       />
+      )}
 
       {/* One file input for the command menu, so "Analyse a CV" works from any screen. */}
       <input
@@ -192,11 +209,38 @@ export default function Page() {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
-          if (file) void analyze(file);
+          if (file) {
+            profile.close();
+            setLanding(false);
+            void analyze(file);
+          }
         }}
       />
 
-      {analysis && mix && baseMix && phase === 'workspace' ? (
+      {profile.open ? (
+        <ProfilePage
+          analysis={rawAnalysis}
+          savedCv={savedCv}
+          edits={edits}
+          settings={settings}
+          request={request}
+          busy={workspace.refining || phase === 'analyzing'}
+          onSave={(nextEdits, nextSettings, asked) => {
+            saveEdits(nextEdits);
+            saveSettings(nextSettings);
+            saveRequest(asked);
+            void workspace.refine(asked, { settings: nextSettings, edits: nextEdits });
+          }}
+          onAnalyseSaved={() => {
+            if (!savedCv) return;
+            profile.close();
+            void analyze(textFile(savedCv.name, savedCv.text));
+          }}
+          onChooseFile={() => fileInput.current?.click()}
+          onForgetCv={() => saveCv(null)}
+          onBack={profile.close}
+        />
+      ) : analysis && mix && baseMix && phase === 'workspace' ? (
         wide ? (
           <Desk
             analysis={analysis}
@@ -208,7 +252,7 @@ export default function Page() {
             error={workspace.error}
             tracking={tracking}
             onOpenSettings={() => setSettingsOpen(true)}
-            onMix={(next) => setMixState({ analysis: rawAnalysis, mix: next })}
+            onMix={setMix}
             onSelect={(id) => {
               select(id);
               setTab('match');
@@ -234,16 +278,40 @@ export default function Page() {
             onNewAnalysis={reset}
           />
         )
+      ) : entry.opening ? (
+        <Opening />
+      ) : !landing ? (
+        <Journey
+          settings={settings}
+          request={request}
+          savedCv={savedCv}
+          samples={samples}
+          analysing={phase === 'analyzing' ? workspace.fileName : null}
+          error={workspace.error}
+          offline={health === null}
+          fileInput={fileInput}
+          account={account}
+          gate={entry.gate}
+          onWithoutAccount={entry.declineAccount}
+          onSave={(next, asked) => {
+            saveSettings(next);
+            saveRequest(asked);
+          }}
+          onFile={(file) => void analyze(file)}
+        />
       ) : (
         <Home
           service={service}
           analysing={phase === 'analyzing' ? workspace.fileName : null}
           error={workspace.error}
-          fileInput={fileInput}
+          savedCv={savedCv}
+          onForgetCv={() => saveCv(null)}
+          onStart={() => setLanding(false)}
           onFile={(file) => void analyze(file)}
         />
       )}
 
+      {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
       {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
       {settingsOpen && (
         <SettingsDialog

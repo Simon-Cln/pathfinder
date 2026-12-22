@@ -1,4 +1,5 @@
-import type { Analysis, Match, OfferSummary, Profile, UserSettings } from './types';
+import { EXPERIENCE } from './shortlist';
+import type { Analysis, Match, OfferSummary, Profile, ProfileEdits, UserSettings } from './types';
 
 const BASE = '/api/backend';
 /** How many offers the interface asks for: all of them carry every signal, so it can re-weight them. */
@@ -20,7 +21,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
   try {
     response = await fetch(`${BASE}${path}`, init);
   } catch {
-    throw new ApiError('The analysis service is unreachable. Check that the backend is running.');
+    throw new ApiError('Le service d’analyse est injoignable. Vérifiez que le backend est lancé.');
   }
   if (!response.ok) {
     throw new ApiError(await errorMessage(response), response.status);
@@ -30,7 +31,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
 
 async function errorMessage(response: Response): Promise<string> {
   if (response.status >= 500) {
-    return 'The analysis service is unavailable. Check that the backend is running.';
+    return 'Le service d’analyse est indisponible. Vérifiez que le backend est lancé.';
   }
   try {
     const body = await response.json();
@@ -39,22 +40,27 @@ async function errorMessage(response: Response): Promise<string> {
   } catch {
     // not JSON: fall through to the generic message
   }
-  return `The request failed (HTTP ${response.status}).`;
+  return `La requête a échoué (HTTP ${response.status}).`;
 }
 
 /** Client-side check, so obvious mistakes never reach the server. */
 export function validateFile(file: File): string | null {
   const name = file.name.toLowerCase();
   if (!ACCEPTED_EXTENSIONS.some((extension) => name.endsWith(extension))) {
-    return 'Unsupported format: upload a PDF, DOCX or TXT file.';
+    return 'Format non pris en charge : envoyez un fichier PDF, DOCX ou TXT.';
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return 'This file is larger than 5 MB.';
+    return 'Ce fichier dépasse 5 Mo.';
   }
   return null;
 }
 
-export function analyzeCv(file: File, settings: UserSettings): Promise<Analysis> {
+export function analyzeCv(
+  file: File,
+  settings: UserSettings,
+  asked = '',
+  edits: ProfileEdits | null = null,
+): Promise<Analysis> {
   const form = new FormData();
   form.append('file', file);
   form.append('top_k', String(RANKED_OFFERS));
@@ -63,9 +69,23 @@ export function analyzeCv(file: File, settings: UserSettings): Promise<Analysis>
     form.append('strict_location', String(settings.strictLocation));
   }
   form.append('country', settings.country);
-  // With neither box ticked there would be nothing to show: both are then asked for.
-  const contracts = [settings.internships && 'internship', settings.apprenticeships && 'apprenticeship'].filter(Boolean);
-  form.append('contracts', (contracts.length ? contracts : ['internship', 'apprenticeship']).join(','));
+  if (asked.trim()) form.append('request', asked.trim().slice(0, 300));
+  // With no contract chosen there would be nothing to show: the default pair is then asked for.
+  form.append('contracts', (settings.contracts.length ? settings.contracts : ['internship', 'apprenticeship']).join(','));
+  const years = EXPERIENCE.find((level) => level.key === settings.experience)?.years;
+  if (typeof years === 'number') form.append('experience_years', String(years));
+  if (edits) {
+    form.append(
+      'profile',
+      JSON.stringify({
+        name: edits.name,
+        headline: edits.headline,
+        education: edits.education,
+        add_skills: edits.addSkills,
+        remove_skills: edits.removeSkills,
+      }),
+    );
+  }
   return request<Analysis>('/api/v1/analyze', { method: 'POST', body: form });
 }
 

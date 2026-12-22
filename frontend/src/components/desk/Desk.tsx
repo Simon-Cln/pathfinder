@@ -38,14 +38,14 @@ interface DeskProps {
 }
 
 /** Height kept at the bottom of the desk for the row of offer cards. */
-const RAIL_HEIGHT = 214;
+const RAIL_HEIGHT = 266;
 
 const TITLES: Record<WindowId, string> = {
-  profile: 'Profile',
-  offer: 'Offer',
-  mixer: 'Mixer',
-  ranking: 'Shortlist',
-  tracker: 'Applications',
+  profile: 'Profil',
+  offer: 'Offre',
+  mixer: 'Mixage',
+  ranking: 'Classement',
+  tracker: 'Candidatures',
 };
 
 export default function Desk({
@@ -143,15 +143,15 @@ export default function Desk({
         />
       ) : (
         <section className="desk-empty">
-          <h2>{filteredOut > 0 ? 'No offer passes your filters' : 'No matching internship'}</h2>
+          <h2>{filteredOut > 0 ? 'Aucune offre ne passe vos filtres' : 'Aucune offre correspondante'}</h2>
           <p>{analysis.message}</p>
           {filteredOut > 0 ? (
             <button type="button" className="button" onClick={onOpenSettings}>
-              Change the filters
+              Modifier les filtres
             </button>
           ) : (
             <button type="button" className="button" onClick={onNewAnalysis}>
-              Try another CV
+              Essayer un autre CV
             </button>
           )}
         </section>
@@ -164,13 +164,13 @@ export default function Desk({
               {...frame('profile')}
               // Stops above the mixer when both sit in the left column.
               maxHeight={layout.mixer.open ? `calc(100vh - var(--topbar) - ${MIXER_HEIGHT + 36}px)` : undefined}
-              meta={`${analysis.domain.domain} · ${percent(analysis.domain.confidence)}%`}>
+              meta={`${analysis.domain.domain} · ${percent(analysis.domain.confidence)} %`}>
               <ProfilePanel analysis={analysis} onShowText={() => setShowText(true)} />
             </Window>
           )}
           {layout.mixer.open && matches.length > 0 && (
-            <Window {...frame('mixer')} meta="what counts">
-              <Mixer mix={mix} defaults={defaultMix} modelsOn={modelsOn} onChange={onMix} />
+            <Window {...frame('mixer')} meta="ce qui compte">
+              <Mixer mix={mix} defaults={defaultMix} modelsOn={modelsOn} requestOn={Boolean(analysis.request)} onChange={onMix} />
             </Window>
           )}
           {layout.ranking.open && matches.length > 0 && (
@@ -178,7 +178,7 @@ export default function Desk({
               {...frame('ranking')}
               // Leaves the dock reachable under it.
               maxHeight={`calc(100vh - var(--topbar) - ${RAIL_HEIGHT + 80}px)`}
-              meta={`${tracking.shortlisted.size} to apply · ${matches.length} ranked`}>
+              meta="les offres retenues pour vous">
               <OfferList
                 matches={listed}
                 total={matches.length}
@@ -198,7 +198,7 @@ export default function Desk({
             <Window
               {...frame('offer')}
               maxHeight="calc(100vh - var(--topbar) - 24px)"
-              meta={`#${matches.findIndex((match) => match.id === selected.id) + 1} of ${matches.length}`}
+              meta={`nº ${matches.findIndex((match) => match.id === selected.id) + 1}`}
             >
               <OfferDetail
                 match={selected}
@@ -212,7 +212,7 @@ export default function Desk({
             </Window>
           )}
           {layout.tracker.open && (
-            <Window {...frame('tracker')} maxHeight="calc(100vh - var(--topbar) - 140px)" meta={`${followed} followed`}>
+            <Window {...frame('tracker')} maxHeight="calc(100vh - var(--topbar) - 140px)" meta={`${followed} ${followed > 1 ? 'suivies' : 'suivie'}`}>
               <Tracker
                 applications={tracking.applications}
                 available={available}
@@ -241,7 +241,7 @@ export default function Desk({
           matches={matches}
           selectedId={selectedId}
           tracking={tracking}
-          leftOut={filteredOut}
+          terms={analysis.request_terms}
           right={insetRight}
           onSelect={select}
           onViewAll={() => desk.setOpen('ranking', true)}
@@ -256,13 +256,13 @@ export default function Desk({
       )}
 
       {showText && (
-        <Dialog label={`Text read from ${analysis.file_name}`} onClose={() => setShowText(false)}>
+        <Dialog label={`Texte lu dans ${analysis.file_name}`} onClose={() => setShowText(false)}>
           <header className="dialog-header">
             <div className="min-w-0">
               <h2 className="truncate">{analysis.file_name}</h2>
-              <p className="muted">The text PathFinder extracted and worked from.</p>
+              <p className="muted">Le texte que PathFinder a extrait et utilisé.</p>
             </div>
-            <button type="button" className="icon-button" aria-label="Close" onClick={() => setShowText(false)}>
+            <button type="button" className="icon-button" aria-label="Fermer" onClick={() => setShowText(false)}>
               <CloseIcon className="h-4 w-4" />
             </button>
           </header>

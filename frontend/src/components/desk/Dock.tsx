@@ -3,11 +3,11 @@ import { ClipboardIcon, DocumentIcon, ListIcon, SlidersIcon, TargetIcon, UserIco
 import type { WindowId } from '@/hooks/useDesk';
 
 const ITEMS: { id: WindowId; label: string; icon: ReactNode }[] = [
-  { id: 'ranking', label: 'Shortlist', icon: <ListIcon className="h-4 w-4" /> },
-  { id: 'offer', label: 'Offer', icon: <DocumentIcon className="h-4 w-4" /> },
-  { id: 'tracker', label: 'Applications', icon: <ClipboardIcon className="h-4 w-4" /> },
-  { id: 'profile', label: 'Profile', icon: <UserIcon className="h-4 w-4" /> },
-  { id: 'mixer', label: 'Mixer', icon: <SlidersIcon className="h-4 w-4" /> },
+  { id: 'ranking', label: 'Classement', icon: <ListIcon className="h-4 w-4" /> },
+  { id: 'offer', label: 'Offre', icon: <DocumentIcon className="h-4 w-4" /> },
+  { id: 'tracker', label: 'Candidatures', icon: <ClipboardIcon className="h-4 w-4" /> },
+  { id: 'profile', label: 'Profil', icon: <UserIcon className="h-4 w-4" /> },
+  { id: 'mixer', label: 'Mixage', icon: <SlidersIcon className="h-4 w-4" /> },
 ];
 
 interface DockProps {
@@ -23,7 +23,7 @@ interface DockProps {
 /** Opens and closes the windows; the only way back to one that was closed. */
 export default function Dock({ open, onToggle, followed, onResetView, centre }: DockProps) {
   return (
-    <nav className="dock" aria-label="Windows" style={centre ? { left: centre } : undefined}>
+    <nav className="dock" aria-label="Fenêtres" style={centre ? { left: centre } : undefined}>
       {ITEMS.map(({ id, label, icon }) => (
         <button
           key={id}
@@ -38,9 +38,9 @@ export default function Dock({ open, onToggle, followed, onResetView, centre }: 
         </button>
       ))}
       <span className="dock-separator" aria-hidden="true" />
-      <button type="button" className="dock-item" onClick={onResetView} title="Put the windows back where they started">
+      <button type="button" className="dock-item" onClick={onResetView} title="Remettre les fenêtres à leur place d’origine">
         <TargetIcon className="h-4 w-4" />
-        <span className="sr-only">Reset the windows</span>
+        <span className="sr-only">Réinitialiser les fenêtres</span>
       </button>
     </nav>
   );

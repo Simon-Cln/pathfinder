@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
+import ContractPicker from '@/components/ContractPicker';
 import Dialog from '@/components/Dialog';
 import { CloseIcon } from '@/components/icons';
 import type { ServiceHealth } from '@/lib/api';
@@ -28,51 +29,42 @@ export default function SettingsDialog({ settings, health, onSave, onClose }: Se
   });
 
   return (
-    <Dialog label="Settings" onClose={onClose}>
+    <Dialog label="Réglages" onClose={onClose}>
       <header className="dialog-header">
-        <h2>Settings</h2>
-        <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
+        <h2>Réglages</h2>
+        <button type="button" className="icon-button" aria-label="Fermer" onClick={onClose}>
           <CloseIcon className="h-4 w-4" />
         </button>
       </header>
       <div className="dialog-body">
         <form id="settings-form" className="space-y-4" onSubmit={submit}>
-          <p className="section-label">You</p>
+          <p className="section-label">Vous</p>
           <div>
             <label className="field-label" htmlFor="settings-name">
-              Full name
+              Nom complet
             </label>
             <input id="settings-name" data-autofocus type="text" className="input" autoComplete="name" {...field('name')} />
-            <p className="field-hint">Signs your cover letters. Empty: the name found in your CV.</p>
+            <p className="field-hint">Signe vos lettres de motivation. Vide : le nom trouvé dans votre CV.</p>
           </div>
           <div>
             <label className="field-label" htmlFor="settings-email">
-              Email
+              E-mail
             </label>
             <input id="settings-email" type="email" className="input" autoComplete="email" {...field('email')} />
-            <p className="field-hint">Added to the header of your cover letters.</p>
+            <p className="field-hint">Ajouté à l’en-tête de vos lettres de motivation.</p>
           </div>
 
-          <p className="section-label pt-3">What you are looking for</p>
+          <p className="section-label pt-3">Ce que vous cherchez</p>
           <fieldset>
-            <legend className="field-label">Contract</legend>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              <label className="checkbox">
-                <input type="checkbox" checked={draft.internships} onChange={(event) => setDraft({ ...draft, internships: event.target.checked })} />
-                Internships
-              </label>
-              <label className="checkbox">
-                <input type="checkbox" checked={draft.apprenticeships} onChange={(event) => setDraft({ ...draft, apprenticeships: event.target.checked })} />
-                Apprenticeships (alternance)
-              </label>
-            </div>
+            <legend className="field-label">Type de contrat</legend>
+            <ContractPicker value={draft.contracts} onChange={(contracts) => setDraft({ ...draft, contracts })} />
           </fieldset>
           <fieldset>
-            <legend className="field-label">Country</legend>
+            <legend className="field-label">Pays</legend>
             <div className="segmented" role="group">
               {[
-                { value: 'FR', label: 'France only' },
-                { value: 'any', label: 'Anywhere' },
+                { value: 'FR', label: 'France' },
+                { value: 'any', label: 'Partout' },
               ].map(({ value, label }) => (
                 <button
                   key={value}
@@ -88,9 +80,9 @@ export default function SettingsDialog({ settings, health, onSave, onClose }: Se
           </fieldset>
           <div>
             <label className="field-label" htmlFor="settings-location">
-              City or area
+              Ville ou région
             </label>
-            <input id="settings-location" type="text" className="input" placeholder="e.g. Paris" {...field('location')} />
+            <input id="settings-location" type="text" className="input" placeholder="Par exemple Paris" {...field('location')} />
             <label className="checkbox mt-2">
               <input
                 type="checkbox"
@@ -98,19 +90,19 @@ export default function SettingsDialog({ settings, health, onSave, onClose }: Se
                 disabled={!draft.location.trim()}
                 onChange={(event) => setDraft({ ...draft, strictLocation: event.target.checked })}
               />
-              Only offers there
+              Uniquement à cet endroit
             </label>
             <p className="field-hint">
-              “Paris” covers the whole of Île-de-France. Unticked, offers there only get a small boost. These apply at
-              your next analysis and are stored in this browser only.
+              « Paris » couvre toute l’Île-de-France. Case décochée, les offres à cet endroit reçoivent seulement un
+              léger bonus. Ces choix s’appliquent à la prochaine analyse et sont gardés dans ce navigateur, et dans votre compte si vous êtes connecté.
             </p>
           </div>
         </form>
 
         <div className="space-y-3">
-          <p className="section-label">Offer sources</p>
+          <p className="section-label">Sources d’offres</p>
           {!health ? (
-            <p className="field-hint">{health === null ? 'The analysis service is offline.' : 'Checking…'}</p>
+            <p className="field-hint">{health === null ? 'Le service d’analyse est hors ligne.' : 'Vérification…'}</p>
           ) : (
             <>
               <ul className="flex flex-wrap gap-2">
@@ -121,18 +113,19 @@ export default function SettingsDialog({ settings, health, onSave, onClose }: Se
                 ))}
                 {Object.keys(health.offers.errors).map((name) => (
                   <li key={name} className="tag tag-danger">
-                    {name} · unreachable
+                    {name} · injoignable
                   </li>
                 ))}
               </ul>
               <p className="field-hint">
                 {health.offers.live
-                  ? `Fetched live, last updated ${timeAgo(health.offers.updated_at)}.`
-                  : 'Demo catalogue shipped with the project: examples, not current postings.'}{' '}
-                Live sources are switched on in <code>backend/.env</code>: France Travail and Adzuna need a free key;
-                company career pages and Arbeitnow need none. Ranking runs locally on{' '}
-                {health.semantic_loaded ? 'multilingual embeddings' : 'keywords only'}
-                {health.reranker_loaded ? ' and a re-ranking model' : ''}.
+                  ? `Récupérées en direct, dernière mise à jour ${timeAgo(health.offers.updated_at)}.`
+                  : 'Catalogue de démonstration fourni avec le projet : des exemples, pas des offres en cours.'}{' '}
+                Les sources en direct s’activent dans <code>backend/.env</code> : France Travail et Adzuna demandent
+                une clé gratuite ; les pages carrières des entreprises et Arbeitnow n’en demandent pas. Le classement
+                tourne en local, avec{' '}
+                {health.semantic_loaded ? 'des embeddings multilingues' : 'les mots-clés seulement'}
+                {health.reranker_loaded ? ' et un modèle de reclassement' : ''}.
               </p>
             </>
           )}
@@ -140,10 +133,10 @@ export default function SettingsDialog({ settings, health, onSave, onClose }: Se
       </div>
       <footer className="dialog-footer">
         <button type="button" className="ghost-button" onClick={onClose}>
-          Cancel
+          Annuler
         </button>
         <button type="submit" form="settings-form" className="button">
-          Save
+          Enregistrer
         </button>
       </footer>
     </Dialog>
