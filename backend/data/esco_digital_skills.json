@@ -1,0 +1,2689 @@
+{
+ "source": "ESCO v1.2.1, digital skills collection, knowledge concepts (European Commission). Labels in English with their French label as alias; text in brackets removed.",
+ "skills": [
+  {
+   "name": "3D body scanning technologies",
+   "aliases": []
+  },
+  {
+   "name": "3D lighting",
+   "aliases": [
+    "éclairage 3D"
+   ]
+  },
+  {
+   "name": "3D modelling",
+   "aliases": [
+    "modélisation 3D"
+   ]
+  },
+  {
+   "name": "3D printing process",
+   "aliases": [
+    "processus d'impression 3D"
+   ]
+  },
+  {
+   "name": "3D texturing",
+   "aliases": [
+    "création de texture 3D"
+   ]
+  },
+  {
+   "name": "ABAP",
+   "aliases": []
+  },
+  {
+   "name": "ABBYY FineReader",
+   "aliases": []
+  },
+  {
+   "name": "Absorb",
+   "aliases": []
+  },
+  {
+   "name": "adobe creative suite",
+   "aliases": []
+  },
+  {
+   "name": "Adobe Illustrator",
+   "aliases": []
+  },
+  {
+   "name": "Adobe Photoshop",
+   "aliases": []
+  },
+  {
+   "name": "Adobe Photoshop Lightroom",
+   "aliases": []
+  },
+  {
+   "name": "advanced driver assistant systems",
+   "aliases": []
+  },
+  {
+   "name": "Agile development",
+   "aliases": [
+    "développement par méthode agile"
+   ]
+  },
+  {
+   "name": "Agile project management",
+   "aliases": []
+  },
+  {
+   "name": "Aircrack",
+   "aliases": []
+  },
+  {
+   "name": "aircraft flight control systems",
+   "aliases": []
+  },
+  {
+   "name": "airspace system block upgrades",
+   "aliases": []
+  },
+  {
+   "name": "AJAX",
+   "aliases": []
+  },
+  {
+   "name": "Ajax Framework",
+   "aliases": []
+  },
+  {
+   "name": "alarm systems",
+   "aliases": [
+    "systèmes d'alarme"
+   ]
+  },
+  {
+   "name": "algorithms",
+   "aliases": [
+    "algorithmes"
+   ]
+  },
+  {
+   "name": "Android",
+   "aliases": []
+  },
+  {
+   "name": "Angular",
+   "aliases": []
+  },
+  {
+   "name": "Ansible",
+   "aliases": []
+  },
+  {
+   "name": "Apache Maven",
+   "aliases": []
+  },
+  {
+   "name": "Apache Tomcat",
+   "aliases": []
+  },
+  {
+   "name": "APL",
+   "aliases": []
+  },
+  {
+   "name": "application usability",
+   "aliases": [
+    "convivialité de l'application"
+   ]
+  },
+  {
+   "name": "aquaculture production planning software",
+   "aliases": []
+  },
+  {
+   "name": "artificial neural networks",
+   "aliases": [
+    "réseaux neuronaux artificiels"
+   ]
+  },
+  {
+   "name": "ASP.NET",
+   "aliases": []
+  },
+  {
+   "name": "Assembly",
+   "aliases": []
+  },
+  {
+   "name": "assistive instruments",
+   "aliases": [
+    "instruments d'assistance"
+   ]
+  },
+  {
+   "name": "assistive technology in education",
+   "aliases": [
+    "technologies d'aide à l'enseignement"
+   ]
+  },
+  {
+   "name": "ATM systems",
+   "aliases": [
+    "systèmes de guichets automatiques"
+   ]
+  },
+  {
+   "name": "attack vectors",
+   "aliases": [
+    "vecteurs d'attaque"
+   ]
+  },
+  {
+   "name": "audio editing software",
+   "aliases": [
+    "éditeur audio"
+   ]
+  },
+  {
+   "name": "audio mastering",
+   "aliases": [
+    "mastering audio"
+   ]
+  },
+  {
+   "name": "audio technology",
+   "aliases": [
+    "technologie audio"
+   ]
+  },
+  {
+   "name": "audiovisual equipment",
+   "aliases": [
+    "matériel audiovisuel"
+   ]
+  },
+  {
+   "name": "audit techniques",
+   "aliases": [
+    "techniques d'audit"
+   ]
+  },
+  {
+   "name": "augmented reality",
+   "aliases": [
+    "réalité augmentée"
+   ]
+  },
+  {
+   "name": "authoring software",
+   "aliases": [
+    "logiciel de création"
+   ]
+  },
+  {
+   "name": "automated optical inspection",
+   "aliases": [
+    "inspection optique automatisée"
+   ]
+  },
+  {
+   "name": "automatic control system",
+   "aliases": [
+    "système de régulation automatique"
+   ]
+  },
+  {
+   "name": "automatic meter reading",
+   "aliases": [
+    "relevé de compteur automatique"
+   ]
+  },
+  {
+   "name": "automation technology",
+   "aliases": [
+    "technologie de l'automatisation"
+   ]
+  },
+  {
+   "name": "Backbox",
+   "aliases": []
+  },
+  {
+   "name": "BlackArch",
+   "aliases": []
+  },
+  {
+   "name": "BlackBerry",
+   "aliases": []
+  },
+  {
+   "name": "blockchain",
+   "aliases": [
+    "technologie de la blockchain"
+   ]
+  },
+  {
+   "name": "blockchain application areas",
+   "aliases": []
+  },
+  {
+   "name": "blockchain applications",
+   "aliases": []
+  },
+  {
+   "name": "blockchain applications security principles",
+   "aliases": []
+  },
+  {
+   "name": "blockchain architecture",
+   "aliases": [
+    "architecture de la blockchain"
+   ]
+  },
+  {
+   "name": "blockchain components",
+   "aliases": [
+    "composants de la blockchain"
+   ]
+  },
+  {
+   "name": "blockchain concept application",
+   "aliases": [
+    "application du concept de blockchain"
+   ]
+  },
+  {
+   "name": "blockchain consensus mechanisms",
+   "aliases": []
+  },
+  {
+   "name": "blockchain design patterns",
+   "aliases": [
+    "modèle de blockchain"
+   ]
+  },
+  {
+   "name": "blockchain history",
+   "aliases": []
+  },
+  {
+   "name": "blockchain mining principles",
+   "aliases": []
+  },
+  {
+   "name": "blockchain platforms",
+   "aliases": [
+    "plateformes de chaînes de blocs"
+   ]
+  },
+  {
+   "name": "blockchain signature schemes",
+   "aliases": []
+  },
+  {
+   "name": "blockchain terminology",
+   "aliases": []
+  },
+  {
+   "name": "blockchain-based business models",
+   "aliases": []
+  },
+  {
+   "name": "blockchain-based services regulation",
+   "aliases": []
+  },
+  {
+   "name": "Brightspace",
+   "aliases": []
+  },
+  {
+   "name": "broadcast equipment",
+   "aliases": [
+    "matériel de télé- ou radiodiffusion"
+   ]
+  },
+  {
+   "name": "building automation",
+   "aliases": [
+    "automatisation de bâtiments"
+   ]
+  },
+  {
+   "name": "building information modelling",
+   "aliases": [
+    "modélisation des données du bâtiment"
+   ]
+  },
+  {
+   "name": "building systems monitoring technology",
+   "aliases": []
+  },
+  {
+   "name": "building's electronic access equipment",
+   "aliases": [
+    "équipements électroniques d'accès aux bâtiments"
+   ]
+  },
+  {
+   "name": "business analytics",
+   "aliases": [
+    "analyse des entreprises"
+   ]
+  },
+  {
+   "name": "business ICT systems",
+   "aliases": [
+    "systèmes TIC de l'entreprise"
+   ]
+  },
+  {
+   "name": "business intelligence",
+   "aliases": [
+    "informatique décisionnelle"
+   ]
+  },
+  {
+   "name": "C#",
+   "aliases": []
+  },
+  {
+   "name": "C++",
+   "aliases": []
+  },
+  {
+   "name": "CA Datacom/DB",
+   "aliases": []
+  },
+  {
+   "name": "CAD for footwear",
+   "aliases": [
+    "CAO pour articles chaussants"
+   ]
+  },
+  {
+   "name": "CAD for garment manufacturing",
+   "aliases": []
+  },
+  {
+   "name": "CAD software",
+   "aliases": []
+  },
+  {
+   "name": "CADD software",
+   "aliases": [
+    "logiciel de CAO-DAO"
+   ]
+  },
+  {
+   "name": "CAE software",
+   "aliases": [
+    "logiciel d'IAO"
+   ]
+  },
+  {
+   "name": "Cain and Abel",
+   "aliases": []
+  },
+  {
+   "name": "call-centre technologies",
+   "aliases": [
+    "technologies d'un centre d'appels"
+   ]
+  },
+  {
+   "name": "CAM software",
+   "aliases": [
+    "logiciel de FAO"
+   ]
+  },
+  {
+   "name": "Canvas",
+   "aliases": []
+  },
+  {
+   "name": "captioning software",
+   "aliases": [
+    "logiciel de sous-titrage"
+   ]
+  },
+  {
+   "name": "Capture One",
+   "aliases": []
+  },
+  {
+   "name": "Chef",
+   "aliases": []
+  },
+  {
+   "name": "Cisco",
+   "aliases": []
+  },
+  {
+   "name": "cloud monitoring and reporting",
+   "aliases": []
+  },
+  {
+   "name": "cloud security and compliance",
+   "aliases": [
+    "sécurité et conformité du nuage"
+   ]
+  },
+  {
+   "name": "cloud technologies",
+   "aliases": [
+    "technologies de dématérialisation"
+   ]
+  },
+  {
+   "name": "COBOL",
+   "aliases": []
+  },
+  {
+   "name": "Codenvy",
+   "aliases": []
+  },
+  {
+   "name": "CoffeeScript",
+   "aliases": []
+  },
+  {
+   "name": "cognitive computing",
+   "aliases": [
+    "computation cognitive"
+   ]
+  },
+  {
+   "name": "collection management software",
+   "aliases": [
+    "logiciel de gestion de collection"
+   ]
+  },
+  {
+   "name": "Common Lisp",
+   "aliases": []
+  },
+  {
+   "name": "computational biology",
+   "aliases": [
+    "biologie computationnelle"
+   ]
+  },
+  {
+   "name": "computational chemistry",
+   "aliases": [
+    "chimie computationnelle"
+   ]
+  },
+  {
+   "name": "computational fluid dynamics",
+   "aliases": [
+    "mécanique des fluides numérique"
+   ]
+  },
+  {
+   "name": "computational linguistics",
+   "aliases": [
+    "linguistique informatique"
+   ]
+  },
+  {
+   "name": "computational mechanics",
+   "aliases": [
+    "mécanique computationnelle"
+   ]
+  },
+  {
+   "name": "Computer Assisted Language Learning",
+   "aliases": [
+    "aprentissage des langues en ligne"
+   ]
+  },
+  {
+   "name": "computer engineering",
+   "aliases": [
+    "génie informatique"
+   ]
+  },
+  {
+   "name": "computer equipment",
+   "aliases": [
+    "équipement informatique"
+   ]
+  },
+  {
+   "name": "computer forensics",
+   "aliases": [
+    "criminalistique informatique"
+   ]
+  },
+  {
+   "name": "computer graphics",
+   "aliases": [
+    "infographie"
+   ]
+  },
+  {
+   "name": "computer history",
+   "aliases": [
+    "histoire de l'informatique"
+   ]
+  },
+  {
+   "name": "computer programming",
+   "aliases": [
+    "programmation informatique"
+   ]
+  },
+  {
+   "name": "computer science",
+   "aliases": [
+    "informatique"
+   ]
+  },
+  {
+   "name": "computer simulation",
+   "aliases": [
+    "simulation sur ordinateur"
+   ]
+  },
+  {
+   "name": "computer technology",
+   "aliases": [
+    "technologie informatique"
+   ]
+  },
+  {
+   "name": "computer vision",
+   "aliases": [
+    "vision par ordinateur"
+   ]
+  },
+  {
+   "name": "computerised feeding systems",
+   "aliases": [
+    "systèmes d'alimentation informatisés"
+   ]
+  },
+  {
+   "name": "concepts of telecommunications",
+   "aliases": [
+    "concepts des télécommunications"
+   ]
+  },
+  {
+   "name": "consumer electronics",
+   "aliases": [
+    "électronique grand public"
+   ]
+  },
+  {
+   "name": "content development processes",
+   "aliases": [
+    "processus de création de contenu"
+   ]
+  },
+  {
+   "name": "control engineering",
+   "aliases": [
+    "technique de régulation"
+   ]
+  },
+  {
+   "name": "control panel components",
+   "aliases": [
+    "composants de panneaux de commande"
+   ]
+  },
+  {
+   "name": "control systems",
+   "aliases": [
+    "systèmes de commande"
+   ]
+  },
+  {
+   "name": "core banking software",
+   "aliases": [
+    "logiciels bancaires"
+   ]
+  },
+  {
+   "name": "crowdfunding",
+   "aliases": [
+    "financement participatif"
+   ]
+  },
+  {
+   "name": "CryEngine",
+   "aliases": []
+  },
+  {
+   "name": "cryptocurrency",
+   "aliases": [
+    "cryptomonnaie"
+   ]
+  },
+  {
+   "name": "CSS",
+   "aliases": []
+  },
+  {
+   "name": "cutting technologies",
+   "aliases": [
+    "technologies de découpage"
+   ]
+  },
+  {
+   "name": "cyber attack counter-measures",
+   "aliases": []
+  },
+  {
+   "name": "cyber security",
+   "aliases": [
+    "cybersécurité"
+   ]
+  },
+  {
+   "name": "cybernetics",
+   "aliases": [
+    "cybernétique"
+   ]
+  },
+  {
+   "name": "data analytics",
+   "aliases": [
+    "analyse de données"
+   ]
+  },
+  {
+   "name": "data engineering",
+   "aliases": [
+    "data ingineering"
+   ]
+  },
+  {
+   "name": "data mining",
+   "aliases": [
+    "exploration de données"
+   ]
+  },
+  {
+   "name": "data mining methods",
+   "aliases": [
+    "méthodes d'extraction de données"
+   ]
+  },
+  {
+   "name": "data models",
+   "aliases": [
+    "modèles de données"
+   ]
+  },
+  {
+   "name": "data protection",
+   "aliases": [
+    "protection des données"
+   ]
+  },
+  {
+   "name": "data quality assessment",
+   "aliases": []
+  },
+  {
+   "name": "data science",
+   "aliases": [
+    "science des big data"
+   ]
+  },
+  {
+   "name": "data security principles",
+   "aliases": [
+    "principes de sécurité des données"
+   ]
+  },
+  {
+   "name": "data storage",
+   "aliases": [
+    "stockage de données"
+   ]
+  },
+  {
+   "name": "data visualisation software",
+   "aliases": [
+    "logiciel de visualisation des données"
+   ]
+  },
+  {
+   "name": "data warehouse",
+   "aliases": [
+    "entrepôt de données"
+   ]
+  },
+  {
+   "name": "database",
+   "aliases": [
+    "base de données"
+   ]
+  },
+  {
+   "name": "database development tools",
+   "aliases": []
+  },
+  {
+   "name": "database management systems",
+   "aliases": []
+  },
+  {
+   "name": "database quality standards",
+   "aliases": []
+  },
+  {
+   "name": "DB2",
+   "aliases": []
+  },
+  {
+   "name": "decentralised identifiers",
+   "aliases": [
+    "identifiants décentralisés"
+   ]
+  },
+  {
+   "name": "decentralized application frameworks",
+   "aliases": [
+    "cadres d'applications décentralisées"
+   ]
+  },
+  {
+   "name": "decision support systems",
+   "aliases": [
+    "systèmes d'aide à la décision"
+   ]
+  },
+  {
+   "name": "desktop publishing",
+   "aliases": [
+    "publication assistée par ordinateur"
+   ]
+  },
+  {
+   "name": "DevOps",
+   "aliases": []
+  },
+  {
+   "name": "digital arts",
+   "aliases": [
+    "arts numériques"
+   ]
+  },
+  {
+   "name": "digital camera sensors",
+   "aliases": [
+    "capteurs d'appareil photo numérique"
+   ]
+  },
+  {
+   "name": "digital compositing",
+   "aliases": [
+    "composition numérique"
+   ]
+  },
+  {
+   "name": "digital curation",
+   "aliases": [
+    "conservation numérique"
+   ]
+  },
+  {
+   "name": "digital game creation systems",
+   "aliases": []
+  },
+  {
+   "name": "digital game genres",
+   "aliases": [
+    "catégories de jeux numériques"
+   ]
+  },
+  {
+   "name": "digital identity management",
+   "aliases": [
+    "gestion de l'identité numérique"
+   ]
+  },
+  {
+   "name": "digital image processing",
+   "aliases": [
+    "traitement numérique d'images"
+   ]
+  },
+  {
+   "name": "digital journalism",
+   "aliases": [
+    "journalisme numérique"
+   ]
+  },
+  {
+   "name": "digital marketing techniques",
+   "aliases": [
+    "techniques de marketing numérique"
+   ]
+  },
+  {
+   "name": "digital media",
+   "aliases": [
+    "moyens de communication numériques"
+   ]
+  },
+  {
+   "name": "digital printing",
+   "aliases": [
+    "impression numérique"
+   ]
+  },
+  {
+   "name": "digital systems",
+   "aliases": [
+    "systèmes numériques"
+   ]
+  },
+  {
+   "name": "digital twin technology",
+   "aliases": [
+    "technologie du jumeau numérique"
+   ]
+  },
+  {
+   "name": "digitization",
+   "aliases": [
+    "numérisation"
+   ]
+  },
+  {
+   "name": "distributed computing",
+   "aliases": [
+    "calcul distribué"
+   ]
+  },
+  {
+   "name": "distributed directory information services",
+   "aliases": [
+    "services d'annuaire"
+   ]
+  },
+  {
+   "name": "distributed ledger technologies vulnerabilities",
+   "aliases": []
+  },
+  {
+   "name": "distributed ledger technology",
+   "aliases": []
+  },
+  {
+   "name": "domain name service",
+   "aliases": [
+    "système de noms de domaine"
+   ]
+  },
+  {
+   "name": "domotic systems",
+   "aliases": [
+    "systèmes domotiques"
+   ]
+  },
+  {
+   "name": "Drupal",
+   "aliases": []
+  },
+  {
+   "name": "e-agriculture",
+   "aliases": [
+    "agriculture numérique"
+   ]
+  },
+  {
+   "name": "e-commerce systems",
+   "aliases": [
+    "systèmes de commerce électronique"
+   ]
+  },
+  {
+   "name": "e-learning",
+   "aliases": [
+    "formation en ligne"
+   ]
+  },
+  {
+   "name": "e-learning software infrastructure",
+   "aliases": []
+  },
+  {
+   "name": "e-procurement",
+   "aliases": [
+    "achats électroniques"
+   ]
+  },
+  {
+   "name": "e-tailoring",
+   "aliases": [
+    "e-couture"
+   ]
+  },
+  {
+   "name": "Eclipse",
+   "aliases": []
+  },
+  {
+   "name": "Edmodo",
+   "aliases": []
+  },
+  {
+   "name": "electronic and telecommunication equipment",
+   "aliases": [
+    "équipements électroniques et de télécommunications"
+   ]
+  },
+  {
+   "name": "electronic business",
+   "aliases": [
+    "activités économiques en ligne"
+   ]
+  },
+  {
+   "name": "electronic communication",
+   "aliases": [
+    "communication électronique"
+   ]
+  },
+  {
+   "name": "electronic locks",
+   "aliases": [
+    "serrures électroniques"
+   ]
+  },
+  {
+   "name": "electronics",
+   "aliases": [
+    "électronique"
+   ]
+  },
+  {
+   "name": "embedded systems",
+   "aliases": [
+    "systèmes embarqués"
+   ]
+  },
+  {
+   "name": "emergent technologies",
+   "aliases": [
+    "technologies émergentes"
+   ]
+  },
+  {
+   "name": "Engrade",
+   "aliases": []
+  },
+  {
+   "name": "Erlang",
+   "aliases": []
+  },
+  {
+   "name": "ethical hacking principles",
+   "aliases": []
+  },
+  {
+   "name": "fibre optics",
+   "aliases": [
+    "fibre optique"
+   ]
+  },
+  {
+   "name": "field-programmable gate arrays",
+   "aliases": [
+    "réseau de portes programmables"
+   ]
+  },
+  {
+   "name": "file-based workflow",
+   "aliases": []
+  },
+  {
+   "name": "Filemaker",
+   "aliases": []
+  },
+  {
+   "name": "firmware",
+   "aliases": [
+    "microprogramme"
+   ]
+  },
+  {
+   "name": "food waste monitoring systems",
+   "aliases": []
+  },
+  {
+   "name": "Frostbite",
+   "aliases": []
+  },
+  {
+   "name": "Gamemaker Studio",
+   "aliases": []
+  },
+  {
+   "name": "GameSalad",
+   "aliases": []
+  },
+  {
+   "name": "GDPR",
+   "aliases": [
+    "RGPD"
+   ]
+  },
+  {
+   "name": "geographic information systems",
+   "aliases": [
+    "systèmes d'information géographique"
+   ]
+  },
+  {
+   "name": "GIMP",
+   "aliases": []
+  },
+  {
+   "name": "graphic design",
+   "aliases": [
+    "conception graphique"
+   ]
+  },
+  {
+   "name": "graphics editor software",
+   "aliases": [
+    "logiciel d'édition graphique"
+   ]
+  },
+  {
+   "name": "green computing",
+   "aliases": [
+    "informatique verte"
+   ]
+  },
+  {
+   "name": "Groovy",
+   "aliases": []
+  },
+  {
+   "name": "Grovo",
+   "aliases": []
+  },
+  {
+   "name": "Hadoop",
+   "aliases": []
+  },
+  {
+   "name": "hardware architectures",
+   "aliases": [
+    "architectures matérielles"
+   ]
+  },
+  {
+   "name": "hardware components",
+   "aliases": [
+    "composants matériels"
+   ]
+  },
+  {
+   "name": "hardware industry",
+   "aliases": [
+    "industrie de la quincaillerie"
+   ]
+  },
+  {
+   "name": "hardware materials",
+   "aliases": [
+    "matériel informatique"
+   ]
+  },
+  {
+   "name": "hardware platforms",
+   "aliases": [
+    "plateformes matérielles"
+   ]
+  },
+  {
+   "name": "hardware testing methods",
+   "aliases": [
+    "méthodes d'essai de matériel informatique"
+   ]
+  },
+  {
+   "name": "Haskell",
+   "aliases": []
+  },
+  {
+   "name": "Havok Vision",
+   "aliases": []
+  },
+  {
+   "name": "health informatics",
+   "aliases": [
+    "informatique de la santé"
+   ]
+  },
+  {
+   "name": "health technology assessment",
+   "aliases": []
+  },
+  {
+   "name": "healthcare data systems",
+   "aliases": [
+    "systèmes de données médicales"
+   ]
+  },
+  {
+   "name": "HeroEngine",
+   "aliases": []
+  },
+  {
+   "name": "human-computer interaction",
+   "aliases": [
+    "Interaction homme-machine"
+   ]
+  },
+  {
+   "name": "human-robot collaboration",
+   "aliases": [
+    "collaboration homme-robot"
+   ]
+  },
+  {
+   "name": "hybrid control systems",
+   "aliases": [
+    "systèmes de commande hybrides"
+   ]
+  },
+  {
+   "name": "hybrid model",
+   "aliases": [
+    "modèle hybride"
+   ]
+  },
+  {
+   "name": "IBM Informix",
+   "aliases": []
+  },
+  {
+   "name": "IBM InfoSphere DataStage",
+   "aliases": []
+  },
+  {
+   "name": "IBM InfoSphere Information Server",
+   "aliases": []
+  },
+  {
+   "name": "IBM WebSphere",
+   "aliases": []
+  },
+  {
+   "name": "ICT accessibility standards",
+   "aliases": [
+    "normes d'accessibilité TIC"
+   ]
+  },
+  {
+   "name": "ICT architectural frameworks",
+   "aliases": [
+    "cadres d'architecture TIC"
+   ]
+  },
+  {
+   "name": "ICT capacity planning strategies",
+   "aliases": []
+  },
+  {
+   "name": "ICT communications protocols",
+   "aliases": []
+  },
+  {
+   "name": "ICT debugging tools",
+   "aliases": [
+    "outils de débogage TIC"
+   ]
+  },
+  {
+   "name": "ICT encryption",
+   "aliases": []
+  },
+  {
+   "name": "ICT environmental policies",
+   "aliases": [
+    "politiques environnementales des TIC"
+   ]
+  },
+  {
+   "name": "ICT hardware specifications",
+   "aliases": [
+    "spécifications relatives au matériel TIC"
+   ]
+  },
+  {
+   "name": "ICT help platforms",
+   "aliases": [
+    "plateformes d'aide en ligne"
+   ]
+  },
+  {
+   "name": "ICT infrastructure",
+   "aliases": [
+    "infrastructure des TIC"
+   ]
+  },
+  {
+   "name": "ICT market",
+   "aliases": [
+    "marché des TIC"
+   ]
+  },
+  {
+   "name": "ICT network cable limitations",
+   "aliases": [
+    "limites des câbles réseau"
+   ]
+  },
+  {
+   "name": "ICT network routing",
+   "aliases": [
+    "routage de réseau"
+   ]
+  },
+  {
+   "name": "ICT network security risks",
+   "aliases": []
+  },
+  {
+   "name": "ICT network simulation",
+   "aliases": [
+    "simulation de réseaux TIC"
+   ]
+  },
+  {
+   "name": "ICT networking hardware",
+   "aliases": [
+    "équipement d'interconnexion réseau"
+   ]
+  },
+  {
+   "name": "ICT performance analysis methods",
+   "aliases": []
+  },
+  {
+   "name": "ICT power consumption",
+   "aliases": [
+    "consommation électrique des TIC"
+   ]
+  },
+  {
+   "name": "ICT problem management techniques",
+   "aliases": [
+    "techniques de résolution de problèmes"
+   ]
+  },
+  {
+   "name": "ICT process quality models",
+   "aliases": []
+  },
+  {
+   "name": "ICT project management",
+   "aliases": [
+    "gestion de projets TIC"
+   ]
+  },
+  {
+   "name": "ICT project management methodologies",
+   "aliases": []
+  },
+  {
+   "name": "ICT quality policy",
+   "aliases": [
+    "politique de qualité des TIC"
+   ]
+  },
+  {
+   "name": "ICT recovery techniques",
+   "aliases": [
+    "techniques de récupération des données"
+   ]
+  },
+  {
+   "name": "ICT sales methodologies",
+   "aliases": [
+    "méthodes de vente de TIC"
+   ]
+  },
+  {
+   "name": "ICT security legislation",
+   "aliases": []
+  },
+  {
+   "name": "ICT security standards",
+   "aliases": [
+    "normes de sécurité des TIC"
+   ]
+  },
+  {
+   "name": "ICT software specifications",
+   "aliases": [
+    "spécifications relatives aux logiciels TIC"
+   ]
+  },
+  {
+   "name": "ICT system integration",
+   "aliases": [
+    "intégration de systèmes de TIC"
+   ]
+  },
+  {
+   "name": "ICT system programming",
+   "aliases": [
+    "programmation de systèmes de TIC"
+   ]
+  },
+  {
+   "name": "ICT system user requirements",
+   "aliases": []
+  },
+  {
+   "name": "id Tech",
+   "aliases": []
+  },
+  {
+   "name": "image recognition",
+   "aliases": [
+    "reconnaissance d'images"
+   ]
+  },
+  {
+   "name": "incremental development",
+   "aliases": [
+    "développement par incréments"
+   ]
+  },
+  {
+   "name": "industrial software",
+   "aliases": [
+    "logiciels industriels"
+   ]
+  },
+  {
+   "name": "Informatica PowerCenter",
+   "aliases": []
+  },
+  {
+   "name": "information architecture",
+   "aliases": [
+    "architecture de l'information"
+   ]
+  },
+  {
+   "name": "information categorisation",
+   "aliases": [
+    "catégorisation de l'information"
+   ]
+  },
+  {
+   "name": "information confidentiality",
+   "aliases": [
+    "confidentialité de l'information"
+   ]
+  },
+  {
+   "name": "information extraction",
+   "aliases": [
+    "extraction de l'information"
+   ]
+  },
+  {
+   "name": "information security strategy",
+   "aliases": [
+    "stratégie de sécurité de l'information"
+   ]
+  },
+  {
+   "name": "information structure",
+   "aliases": [
+    "structure de l'information"
+   ]
+  },
+  {
+   "name": "instrumentation engineering",
+   "aliases": [
+    "ingénierie d'instrumentation"
+   ]
+  },
+  {
+   "name": "integrated circuit types",
+   "aliases": [
+    "types de circuits intégrés"
+   ]
+  },
+  {
+   "name": "integrated development environment software",
+   "aliases": [
+    "environnement de développement intégré"
+   ]
+  },
+  {
+   "name": "inter-organisational middleware system",
+   "aliases": [
+    "système interorganisationnel de logiciels médiateurs"
+   ]
+  },
+  {
+   "name": "interactive media",
+   "aliases": [
+    "médias interactifs"
+   ]
+  },
+  {
+   "name": "interfacing techniques",
+   "aliases": [
+    "techniques d'interface"
+   ]
+  },
+  {
+   "name": "internal risk management policy",
+   "aliases": []
+  },
+  {
+   "name": "internet governance",
+   "aliases": [
+    "gouvernance d'Internet"
+   ]
+  },
+  {
+   "name": "Internet of Things",
+   "aliases": [
+    "Internet des objets"
+   ]
+  },
+  {
+   "name": "iOS",
+   "aliases": []
+  },
+  {
+   "name": "iterative development",
+   "aliases": [
+    "développement par itérations"
+   ]
+  },
+  {
+   "name": "Java",
+   "aliases": []
+  },
+  {
+   "name": "JavaScript",
+   "aliases": []
+  },
+  {
+   "name": "JavaScript Framework",
+   "aliases": []
+  },
+  {
+   "name": "Jenkins",
+   "aliases": []
+  },
+  {
+   "name": "John The Ripper",
+   "aliases": []
+  },
+  {
+   "name": "Joomla",
+   "aliases": []
+  },
+  {
+   "name": "JSSS",
+   "aliases": []
+  },
+  {
+   "name": "Kali Linux",
+   "aliases": []
+  },
+  {
+   "name": "KDevelop",
+   "aliases": []
+  },
+  {
+   "name": "keywords in digital content",
+   "aliases": [
+    "mots-clés dans du contenu numérique"
+   ]
+  },
+  {
+   "name": "knowledge base",
+   "aliases": [
+    "base de connaissances"
+   ]
+  },
+  {
+   "name": "LAMS",
+   "aliases": []
+  },
+  {
+   "name": "LDAP",
+   "aliases": []
+  },
+  {
+   "name": "lean project management",
+   "aliases": [
+    "gestion de projets allégée"
+   ]
+  },
+  {
+   "name": "learning management systems",
+   "aliases": [
+    "systèmes de gestion de l'apprentissage"
+   ]
+  },
+  {
+   "name": "learning technologies",
+   "aliases": [
+    "technologies d'apprentissage"
+   ]
+  },
+  {
+   "name": "LESS",
+   "aliases": []
+  },
+  {
+   "name": "levels of software testing",
+   "aliases": [
+    "niveaux de test logiciels"
+   ]
+  },
+  {
+   "name": "LINQ",
+   "aliases": []
+  },
+  {
+   "name": "Lisp",
+   "aliases": []
+  },
+  {
+   "name": "Litmos",
+   "aliases": []
+  },
+  {
+   "name": "machine learning",
+   "aliases": [
+    "apprentissage automatique"
+   ]
+  },
+  {
+   "name": "machine translation",
+   "aliases": [
+    "traduction automatique"
+   ]
+  },
+  {
+   "name": "Maltego",
+   "aliases": []
+  },
+  {
+   "name": "maritime telecommunications",
+   "aliases": [
+    "télécommunications maritimes"
+   ]
+  },
+  {
+   "name": "marketing analytics",
+   "aliases": [
+    "analyse marketing"
+   ]
+  },
+  {
+   "name": "MarkLogic",
+   "aliases": []
+  },
+  {
+   "name": "MATLAB",
+   "aliases": []
+  },
+  {
+   "name": "MDX",
+   "aliases": []
+  },
+  {
+   "name": "medical imaging technology",
+   "aliases": [
+    "technologie d'imagerie médicale"
+   ]
+  },
+  {
+   "name": "medical informatics",
+   "aliases": [
+    "informatique médicale"
+   ]
+  },
+  {
+   "name": "Metasploit",
+   "aliases": []
+  },
+  {
+   "name": "micro mobility devices",
+   "aliases": [
+    "dispositifs de micromobilité"
+   ]
+  },
+  {
+   "name": "microchip scanners",
+   "aliases": [
+    "lecteurs de puce électronique"
+   ]
+  },
+  {
+   "name": "microelectromechanical systems",
+   "aliases": [
+    "systèmes microélectromécaniques"
+   ]
+  },
+  {
+   "name": "microprocessors",
+   "aliases": [
+    "microprocesseurs"
+   ]
+  },
+  {
+   "name": "Microsoft Access",
+   "aliases": []
+  },
+  {
+   "name": "Microsoft Visio",
+   "aliases": []
+  },
+  {
+   "name": "Microsoft Visual C++",
+   "aliases": []
+  },
+  {
+   "name": "microsystem test procedures",
+   "aliases": [
+    "procédures d'essai de microsystèmes"
+   ]
+  },
+  {
+   "name": "ML",
+   "aliases": []
+  },
+  {
+   "name": "mobile device management",
+   "aliases": [
+    "gestion des appareils mobiles"
+   ]
+  },
+  {
+   "name": "mobile device software frameworks",
+   "aliases": [
+    "cadriciels des appareils mobiles"
+   ]
+  },
+  {
+   "name": "mobile marketing",
+   "aliases": []
+  },
+  {
+   "name": "mobile operating systems",
+   "aliases": [
+    "systèmes d'exploitation mobiles"
+   ]
+  },
+  {
+   "name": "mobility as a service",
+   "aliases": [
+    "mobilité en tant que service"
+   ]
+  },
+  {
+   "name": "model based system engineering",
+   "aliases": []
+  },
+  {
+   "name": "modern power signalling systems",
+   "aliases": [
+    "systèmes modernes de signalisation électrique"
+   ]
+  },
+  {
+   "name": "Monte Carlo simulation",
+   "aliases": [
+    "méthode Monte-Carlo"
+   ]
+  },
+  {
+   "name": "Moodle",
+   "aliases": []
+  },
+  {
+   "name": "motion capture",
+   "aliases": [
+    "capture de mouvement"
+   ]
+  },
+  {
+   "name": "motion graphics",
+   "aliases": [
+    "graphiques animés"
+   ]
+  },
+  {
+   "name": "multimedia systems",
+   "aliases": [
+    "systèmes multimédia"
+   ]
+  },
+  {
+   "name": "museum databases",
+   "aliases": [
+    "bases de données des musées"
+   ]
+  },
+  {
+   "name": "music and video industry",
+   "aliases": []
+  },
+  {
+   "name": "MySQL",
+   "aliases": []
+  },
+  {
+   "name": "N1QL",
+   "aliases": []
+  },
+  {
+   "name": "natural language processing",
+   "aliases": [
+    "traitement automatique du langage naturel"
+   ]
+  },
+  {
+   "name": "Nessus",
+   "aliases": []
+  },
+  {
+   "name": "network engineering",
+   "aliases": [
+    "ingénierie des réseaux"
+   ]
+  },
+  {
+   "name": "network management system tools",
+   "aliases": []
+  },
+  {
+   "name": "network standards",
+   "aliases": [
+    "normes de réseau"
+   ]
+  },
+  {
+   "name": "Nexpose",
+   "aliases": []
+  },
+  {
+   "name": "NoSQL",
+   "aliases": []
+  },
+  {
+   "name": "object-oriented modelling",
+   "aliases": [
+    "modélisation orientée objet"
+   ]
+  },
+  {
+   "name": "Objective-C",
+   "aliases": []
+  },
+  {
+   "name": "ObjectStore",
+   "aliases": []
+  },
+  {
+   "name": "Octopus Deploy",
+   "aliases": []
+  },
+  {
+   "name": "office software",
+   "aliases": [
+    "logiciels de bureautique"
+   ]
+  },
+  {
+   "name": "OmniPage",
+   "aliases": []
+  },
+  {
+   "name": "online ads campaign techniques",
+   "aliases": []
+  },
+  {
+   "name": "online analytical processing",
+   "aliases": [
+    "traitement analytique en ligne"
+   ]
+  },
+  {
+   "name": "online gambling",
+   "aliases": [
+    "jeux d'argent en ligne"
+   ]
+  },
+  {
+   "name": "online job platforms",
+   "aliases": [
+    "sites d'offres d'emploi en ligne"
+   ]
+  },
+  {
+   "name": "online moderation techniques",
+   "aliases": [
+    "techniques de modération en ligne"
+   ]
+  },
+  {
+   "name": "Open source model",
+   "aliases": [
+    "modèle en code source ouverte"
+   ]
+  },
+  {
+   "name": "OpenEdge Advanced Business Language",
+   "aliases": []
+  },
+  {
+   "name": "OpenEdge Database",
+   "aliases": []
+  },
+  {
+   "name": "operating systems",
+   "aliases": [
+    "systèmes d'exploitation"
+   ]
+  },
+  {
+   "name": "optical character recognition software",
+   "aliases": []
+  },
+  {
+   "name": "Oracle Application Development Framework",
+   "aliases": []
+  },
+  {
+   "name": "Oracle Data Integrator",
+   "aliases": []
+  },
+  {
+   "name": "Oracle Relational Database",
+   "aliases": []
+  },
+  {
+   "name": "Oracle Warehouse Builder",
+   "aliases": []
+  },
+  {
+   "name": "Oracle WebLogic",
+   "aliases": []
+  },
+  {
+   "name": "Outsourcing model",
+   "aliases": [
+    "modèle d'externalisation"
+   ]
+  },
+  {
+   "name": "OWASP ZAP",
+   "aliases": []
+  },
+  {
+   "name": "Parrot Security OS",
+   "aliases": []
+  },
+  {
+   "name": "particle animation",
+   "aliases": []
+  },
+  {
+   "name": "Pascal",
+   "aliases": []
+  },
+  {
+   "name": "pay-per-click",
+   "aliases": [
+    "coût par clic"
+   ]
+  },
+  {
+   "name": "penetration testing tool",
+   "aliases": [
+    "outil de test d'intrusion"
+   ]
+  },
+  {
+   "name": "Pentaho Data Integration",
+   "aliases": []
+  },
+  {
+   "name": "Perl",
+   "aliases": []
+  },
+  {
+   "name": "PHP",
+   "aliases": []
+  },
+  {
+   "name": "post-processing of photographs",
+   "aliases": [
+    "post-traitement de photographies"
+   ]
+  },
+  {
+   "name": "PostgreSQL",
+   "aliases": []
+  },
+  {
+   "name": "predictive maintenance",
+   "aliases": [
+    "maintenance prédictive"
+   ]
+  },
+  {
+   "name": "Prince2 project management",
+   "aliases": []
+  },
+  {
+   "name": "principles of animation",
+   "aliases": [
+    "principes d'animation"
+   ]
+  },
+  {
+   "name": "principles of artificial intelligence",
+   "aliases": [
+    "principes de l'intelligence artificielle"
+   ]
+  },
+  {
+   "name": "printed circuit boards",
+   "aliases": [
+    "circuits imprimés"
+   ]
+  },
+  {
+   "name": "Process-based management",
+   "aliases": []
+  },
+  {
+   "name": "product data management",
+   "aliases": [
+    "gestion des données produit"
+   ]
+  },
+  {
+   "name": "programmable logic controller",
+   "aliases": [
+    "automate programmable"
+   ]
+  },
+  {
+   "name": "Project Anarchy",
+   "aliases": []
+  },
+  {
+   "name": "projection equipment",
+   "aliases": [
+    "matériel de projection"
+   ]
+  },
+  {
+   "name": "Prolog",
+   "aliases": []
+  },
+  {
+   "name": "property management software",
+   "aliases": [
+    "logiciel de gestions des réservations"
+   ]
+  },
+  {
+   "name": "Prototyping development",
+   "aliases": [
+    "développement par prototypage"
+   ]
+  },
+  {
+   "name": "proxy servers",
+   "aliases": [
+    "serveurs mandataires"
+   ]
+  },
+  {
+   "name": "publishing strategy",
+   "aliases": [
+    "stratégie de publication"
+   ]
+  },
+  {
+   "name": "Puppet",
+   "aliases": []
+  },
+  {
+   "name": "Python",
+   "aliases": []
+  },
+  {
+   "name": "QlikView Expressor",
+   "aliases": []
+  },
+  {
+   "name": "quality control systems",
+   "aliases": [
+    "systèmes de contrôle qualité"
+   ]
+  },
+  {
+   "name": "quantitative analysis",
+   "aliases": [
+    "analyse quantitative"
+   ]
+  },
+  {
+   "name": "quantum technology",
+   "aliases": [
+    "technologie quantique"
+   ]
+  },
+  {
+   "name": "query languages",
+   "aliases": [
+    "langages de requête"
+   ]
+  },
+  {
+   "name": "RAGE",
+   "aliases": []
+  },
+  {
+   "name": "Rapid application development",
+   "aliases": [
+    "développement rapide d'applications"
+   ]
+  },
+  {
+   "name": "real-time computing",
+   "aliases": [
+    "système temps réel"
+   ]
+  },
+  {
+   "name": "reed sensors",
+   "aliases": [
+    "capteurs Reed"
+   ]
+  },
+  {
+   "name": "robotic components",
+   "aliases": [
+    "composants robotiques"
+   ]
+  },
+  {
+   "name": "robotics",
+   "aliases": [
+    "robotique"
+   ]
+  },
+  {
+   "name": "roofing drones",
+   "aliases": [
+    "drones pour toitures"
+   ]
+  },
+  {
+   "name": "Ruby",
+   "aliases": []
+  },
+  {
+   "name": "Sakai",
+   "aliases": []
+  },
+  {
+   "name": "Salt",
+   "aliases": []
+  },
+  {
+   "name": "Samurai Web Testing Framework",
+   "aliases": []
+  },
+  {
+   "name": "SAP Data Services",
+   "aliases": []
+  },
+  {
+   "name": "SAP R3",
+   "aliases": []
+  },
+  {
+   "name": "SAS Data Management",
+   "aliases": []
+  },
+  {
+   "name": "SAS language",
+   "aliases": []
+  },
+  {
+   "name": "Sass",
+   "aliases": []
+  },
+  {
+   "name": "Scala",
+   "aliases": []
+  },
+  {
+   "name": "Schoology",
+   "aliases": []
+  },
+  {
+   "name": "scientific computing",
+   "aliases": [
+    "informatique scientifique"
+   ]
+  },
+  {
+   "name": "Scratch",
+   "aliases": []
+  },
+  {
+   "name": "screen reader",
+   "aliases": [
+    "lecteur d'écran"
+   ]
+  },
+  {
+   "name": "search engine optimisation",
+   "aliases": [
+    "optimisation des moteurs de recherche"
+   ]
+  },
+  {
+   "name": "search engines",
+   "aliases": [
+    "moteurs de recherche"
+   ]
+  },
+  {
+   "name": "self-service technologies in tourism",
+   "aliases": []
+  },
+  {
+   "name": "sensors",
+   "aliases": [
+    "capteurs"
+   ]
+  },
+  {
+   "name": "service-oriented modelling",
+   "aliases": [
+    "modélisation orientée services"
+   ]
+  },
+  {
+   "name": "Shiva",
+   "aliases": []
+  },
+  {
+   "name": "signal processing",
+   "aliases": [
+    "traitement du signal"
+   ]
+  },
+  {
+   "name": "SketchBook Pro",
+   "aliases": []
+  },
+  {
+   "name": "Smalltalk",
+   "aliases": []
+  },
+  {
+   "name": "smart city features",
+   "aliases": [
+    "fonctionnalités des villes intelligentes"
+   ]
+  },
+  {
+   "name": "smart contract",
+   "aliases": [
+    "contrat intelligent"
+   ]
+  },
+  {
+   "name": "smart contract programming languages",
+   "aliases": []
+  },
+  {
+   "name": "smart grids systems",
+   "aliases": [
+    "systèmes de réseaux intelligents"
+   ]
+  },
+  {
+   "name": "social media management",
+   "aliases": [
+    "gestion des réseaux sociaux"
+   ]
+  },
+  {
+   "name": "social media marketing techniques",
+   "aliases": []
+  },
+  {
+   "name": "software anomalies",
+   "aliases": [
+    "anomalies logicielles"
+   ]
+  },
+  {
+   "name": "software architecture models",
+   "aliases": [
+    "modèles d'architecture logicielle"
+   ]
+  },
+  {
+   "name": "software components libraries",
+   "aliases": [
+    "bibliothèques de composants logiciels"
+   ]
+  },
+  {
+   "name": "software components suppliers",
+   "aliases": [
+    "fournisseurs de composants logiciels"
+   ]
+  },
+  {
+   "name": "software design methodologies",
+   "aliases": [
+    "méthodes de développement de logiciels"
+   ]
+  },
+  {
+   "name": "software frameworks",
+   "aliases": [
+    "cadres logiciels"
+   ]
+  },
+  {
+   "name": "software interaction design",
+   "aliases": [
+    "conception de l'interaction du logiciel"
+   ]
+  },
+  {
+   "name": "software metrics",
+   "aliases": [
+    "métrique logicielle"
+   ]
+  },
+  {
+   "name": "software UI design patterns",
+   "aliases": [
+    "schéma de conception d'interface utilisateur"
+   ]
+  },
+  {
+   "name": "Solidity",
+   "aliases": []
+  },
+  {
+   "name": "solution deployment",
+   "aliases": [
+    "déploiement de solutions"
+   ]
+  },
+  {
+   "name": "Source",
+   "aliases": []
+  },
+  {
+   "name": "SPARK",
+   "aliases": []
+  },
+  {
+   "name": "SPARQL",
+   "aliases": []
+  },
+  {
+   "name": "specialised astrology software",
+   "aliases": [
+    "logiciels d'astrologie spécialisés"
+   ]
+  },
+  {
+   "name": "speech recognition",
+   "aliases": [
+    "reconnaissance vocale"
+   ]
+  },
+  {
+   "name": "Spiral development",
+   "aliases": [
+    "développement par spirales"
+   ]
+  },
+  {
+   "name": "SQL",
+   "aliases": []
+  },
+  {
+   "name": "SQL Server",
+   "aliases": []
+  },
+  {
+   "name": "SQL Server Integration Services",
+   "aliases": []
+  },
+  {
+   "name": "STAF",
+   "aliases": []
+  },
+  {
+   "name": "standards for web-based e-learning",
+   "aliases": [
+    "normes d'apprentissage en ligne"
+   ]
+  },
+  {
+   "name": "statistical analysis system software",
+   "aliases": [
+    "logiciel de système d'analyse statistique"
+   ]
+  },
+  {
+   "name": "style sheet languages",
+   "aliases": [
+    "langages des feuilles de style"
+   ]
+  },
+  {
+   "name": "supercomputing",
+   "aliases": [
+    "supercalcul"
+   ]
+  },
+  {
+   "name": "Swift",
+   "aliases": []
+  },
+  {
+   "name": "Synfig",
+   "aliases": []
+  },
+  {
+   "name": "system backup best practice",
+   "aliases": []
+  },
+  {
+   "name": "system design",
+   "aliases": [
+    "conception des systèmes"
+   ]
+  },
+  {
+   "name": "systems development life-cycle",
+   "aliases": [
+    "cycle de développement logiciel"
+   ]
+  },
+  {
+   "name": "systems theory",
+   "aliases": [
+    "théorie des systèmes"
+   ]
+  },
+  {
+   "name": "systems thinking",
+   "aliases": [
+    "pensée systémique"
+   ]
+  },
+  {
+   "name": "Taleo",
+   "aliases": []
+  },
+  {
+   "name": "task algorithmisation",
+   "aliases": [
+    "algorithmisation des tâches"
+   ]
+  },
+  {
+   "name": "technical drawings",
+   "aliases": [
+    "dessin industriel"
+   ]
+  },
+  {
+   "name": "technology education",
+   "aliases": [
+    "enseignement technologique"
+   ]
+  },
+  {
+   "name": "telecom regulations",
+   "aliases": [
+    "réglementation en matière de télécommunications"
+   ]
+  },
+  {
+   "name": "telecommunication trunking",
+   "aliases": [
+    "gestion des liaisons de télécommunication"
+   ]
+  },
+  {
+   "name": "telecommunications engineering",
+   "aliases": [
+    "génie des télécommunications"
+   ]
+  },
+  {
+   "name": "Teradata Database",
+   "aliases": []
+  },
+  {
+   "name": "THC Hydra",
+   "aliases": []
+  },
+  {
+   "name": "trading software",
+   "aliases": [
+    "logiciel de négociation"
+   ]
+  },
+  {
+   "name": "transmission technology",
+   "aliases": [
+    "technologie de transmission"
+   ]
+  },
+  {
+   "name": "TripleStore",
+   "aliases": []
+  },
+  {
+   "name": "types of audiovisual formats",
+   "aliases": [
+    "types de formats audiovisuels"
+   ]
+  },
+  {
+   "name": "types of digital badges",
+   "aliases": [
+    "types de badges numériques"
+   ]
+  },
+  {
+   "name": "types of satellites",
+   "aliases": [
+    "types de satellites"
+   ]
+  },
+  {
+   "name": "TypeScript",
+   "aliases": []
+  },
+  {
+   "name": "unified modelling language",
+   "aliases": [
+    "langage de modélisation unifié"
+   ]
+  },
+  {
+   "name": "Unity",
+   "aliases": []
+  },
+  {
+   "name": "unmanned air systems",
+   "aliases": [
+    "systèmes aériens sans pilote"
+   ]
+  },
+  {
+   "name": "Unreal Engine",
+   "aliases": []
+  },
+  {
+   "name": "unstructured data",
+   "aliases": [
+    "données non structurées"
+   ]
+  },
+  {
+   "name": "Vagrant",
+   "aliases": []
+  },
+  {
+   "name": "VBScript",
+   "aliases": []
+  },
+  {
+   "name": "vehicle-to-everything technologies",
+   "aliases": [
+    "technologie véhicule-à-tout"
+   ]
+  },
+  {
+   "name": "video conferencing tool",
+   "aliases": [
+    "outil de vidéoconférence"
+   ]
+  },
+  {
+   "name": "video-games functionalities",
+   "aliases": [
+    "fonctionnalités de jeux vidéo"
+   ]
+  },
+  {
+   "name": "video-games trends",
+   "aliases": []
+  },
+  {
+   "name": "virtual reality",
+   "aliases": [
+    "réalité virtuelle"
+   ]
+  },
+  {
+   "name": "Visual Basic",
+   "aliases": []
+  },
+  {
+   "name": "visual presentation techniques",
+   "aliases": [
+    "techniques de présentation visuelle"
+   ]
+  },
+  {
+   "name": "Vyper",
+   "aliases": []
+  },
+  {
+   "name": "Waterfall development",
+   "aliases": [
+    "développement en cascade"
+   ]
+  },
+  {
+   "name": "web analytics",
+   "aliases": []
+  },
+  {
+   "name": "web application security threats",
+   "aliases": []
+  },
+  {
+   "name": "web based collaborative platforms",
+   "aliases": [
+    "plateformes collaboratives en ligne"
+   ]
+  },
+  {
+   "name": "web programming",
+   "aliases": [
+    "programmation web"
+   ]
+  },
+  {
+   "name": "web services",
+   "aliases": [
+    "services web"
+   ]
+  },
+  {
+   "name": "web strategy assessment",
+   "aliases": [
+    "évaluation de la stratégie web"
+   ]
+  },
+  {
+   "name": "WebCMS",
+   "aliases": []
+  },
+  {
+   "name": "weigh in motion system",
+   "aliases": [
+    "système de pesage dynamique"
+   ]
+  },
+  {
+   "name": "WhiteHat Sentinel",
+   "aliases": []
+  },
+  {
+   "name": "WildFly",
+   "aliases": []
+  },
+  {
+   "name": "Wireshark",
+   "aliases": []
+  },
+  {
+   "name": "WizIQ",
+   "aliases": []
+  },
+  {
+   "name": "WordPress",
+   "aliases": []
+  },
+  {
+   "name": "Xcode",
+   "aliases": []
+  },
+  {
+   "name": "XQuery",
+   "aliases": []
+  }
+ ]
+}
